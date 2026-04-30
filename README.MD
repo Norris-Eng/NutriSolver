@@ -1,5 +1,7 @@
 # NutriSolver: Azure Serverless Architecture
 
+![License](https://img.shields.io/badge/license-MIT-green)
+
 An infrastructure-first demonstration of a modular, serverless application deployed on Azure.
 
 This repository was not optimized for consumer use. It exists to showcase automated provisioning, domain-driven API design, and cloud-native state management using Terraform, alongside advanced math optimization for nutritional targeting.
@@ -29,7 +31,9 @@ The backend utilizes modular routing. `api/function_app.py` registers blueprints
 
 ## State of the Build
 
-This is a living architectural artifact. Current status:
+`Disclaimer`: This is an incomplete architectural foundation, not a production-ready backend. The domain complexity of stochastic metabolic optimization is high, and this repository represents the initial infrastructure topology and mathematical proof-of-concept.
+
+Current status:
 
 **Provisioned & Functional**
 * Full infrastructure-as-code deployment pipeline.
