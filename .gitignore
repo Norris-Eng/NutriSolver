@@ -1,0 +1,28 @@
+# .gitignore
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.json
+# --- WHITELIST ---
+!nutrisolver_seed_data.json
+!frontend/package.json
+!frontend/package-lock.json
+!api/host.json
+
+.env
+
+# Azure Functions Local Emulator Artifacts
+__blobstorage__/
+__queuestorage__/
+__azurite_db*
+local.settings.json
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+
+**/.terraform/
