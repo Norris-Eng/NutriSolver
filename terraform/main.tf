@@ -111,7 +111,7 @@ resource "azurerm_linux_function_app" "api" {
 
     cors {
       allowed_origins = [
-        "*",
+        "https://${azurerm_static_web_app.frontend.default_host_name}"
       ]
       support_credentials = false
     }

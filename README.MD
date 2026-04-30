@@ -22,6 +22,11 @@ The backend utilizes modular routing. `api/function_app.py` registers blueprints
 * `ingredients`: Datastore interaction for nutritional primitives, featuring randomized querying with matrix filtering (cuisine types, vegan constraints, protein-density pre-screening).
 * `hydration`: Database ingestion protocol for truncating and seeding the PostgreSQL instance with base `nutrisolver_seed_data.json` records.
 
+## Threat Modeling & Deferred Hardening
+
+* The /solve endpoint executes an unconstrained SLSQP optimization matrix. Production deployment requires an API Gateway enforcing rate-limiting (e.g., Token Bucket algorithm) to mitigate algorithmic denial-of-service (L7) attacks against the compute tier.
+* The PostgreSQL datastore relies on the 0.0.0.0 firewall exception for Azure service ingress to maintain an infrastructure footprint. Production elevation requires VNet subnet delegation to isolate database traffic to the Function App's virtual network, eliminating public endpoint exposure.
+
 ## State of the Build
 
 This is a living architectural artifact. Current status:

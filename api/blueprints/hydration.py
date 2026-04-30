@@ -6,7 +6,7 @@ from shared.database import get_db_connection
 
 hydration_bp = func.Blueprint()
 
-@hydration_bp.route(route="seed", auth_level=func.AuthLevel.ANONYMOUS)
+@hydration_bp.route(route="seed", auth_level=func.AuthLevel.FUNCTION)
 def SeedDB(req: func.HttpRequest) -> func.HttpResponse:
     logging.info('Starting Mass Hydration...')
     conn = get_db_connection()
