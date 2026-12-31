@@ -1,6 +1,7 @@
 import { ALLERGENS, FOODS } from '../data/foods.js';
 import { MEALS } from '../data/usuals.js';
 import { cleanCoach, LIMITS } from './link.js';
+import { isKind } from './nutrition.js';
 import { cleanPlate, samePlate, weekPlate } from './plate.js';
 import { USUAL } from './suggest.js';
 import { MOST } from './week.js';
@@ -11,6 +12,8 @@ import { MOST } from './week.js';
  */
 const KEY = 'nutrisolver.1';
 export const SIZES = ['match', 'light', 'regular', 'big'];
+/** How much of the arithmetic to show: none of it, protein and calories, or everything. */
+export const NUMBERS = ['none', 'main', 'all'];
 const allergens = ALLERGENS.map(([id]) => id);
 
 const whole = (n, lo, hi, otherwise) => (Number.isInteger(n) && n >= lo && n <= hi ? n : otherwise);
@@ -41,8 +44,9 @@ export function clean(raw) {
       protein: whole(s.protein, 15, 60, null),
       size: SIZES.includes(s.size) ? s.size : 'match',
       avoid: listOf(s.avoid, (x) => allergens.includes(x)),
+      no: listOf(s.no, isKind),
       kitchenOnly: s.kitchenOnly === true,
-      hideNumbers: s.hideNumbers === true,
+      numbers: NUMBERS.includes(s.numbers) ? s.numbers : s.hideNumbers === true ? 'none' : 'main', // it was once only on or off
     },
     have: listOf(raw?.have, isShelf),
     taste: tally(raw?.taste, -4, 4),

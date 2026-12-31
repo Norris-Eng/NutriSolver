@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { fieldOf } from '../art/fields.js';
 import { PREVIEW } from '../config.js';
 import { linkTo, plateHash } from '../engine/link.js';
+import { kindName, kindOf } from '../engine/nutrition.js';
 import { MOST_EACH, samePlate } from '../engine/plate.js';
 import { alsoText, batch, ingredientsFor, labelChecks, minutesFor, recipeText, stepsFor } from '../engine/recipe.js';
-import { addToWeek, keep, made, plateOf, rate } from '../engine/session.js';
+import { addToWeek, keep, made, plateOf, rate, ruleOut } from '../engine/session.js';
 import { isSaved } from '../engine/store.js';
-import { kcal } from '../engine/talk.js';
 import { MOST } from '../engine/week.js';
-import { cap, plateLine, plateName } from '../engine/words.js';
-import { CopyButton, Icon, Page, PlateArt, ShareButton, Stepper } from './bits.jsx';
+import { cap, plateLine, plateName, totals } from '../engine/words.js';
+import { CopyButton, Icon, Page, PlateArt, ShareButton, Stepper, Write } from './bits.jsx';
 
 /** Keeps the screen on while someone is cooking, where the browser allows it. */
 function useScreenOn() {
@@ -36,7 +36,7 @@ function useScreenOn() {
 export default function Make({ session, act }) {
   useScreenOn();
   const { state, usual, cooking } = session;
-  const { avoid, hideNumbers } = state.settings;
+  const { avoid, numbers } = state.settings;
   const plate = plateOf(session);
   const name = plateName(plate, avoid);
   const checks = labelChecks(plate, avoid);
@@ -44,10 +44,14 @@ export default function Make({ session, act }) {
   const planned = state.week?.plates.some((p) => samePlate(p, plate));
   const also = alsoText(plate);
   const [count, setCount] = useState(cooking ?? 1);
+  const never = (kind) => {
+    act.go(ruleOut, kind);
+    window.location.assign(cooking ? '#week' : '#home'); // which says so, and offers to undo it
+  };
   const all = batch(plate, count);
   return (
     <Page title={name} className="make" {...(cooking && { back: '#week', backText: 'Back to your week' })}>
-      <p className="lead">{cap(plateLine(plate, avoid))}. About {minutesFor(plate, avoid)} minutes{!hideNumbers && `, ${Math.round(plate.total.p)} g protein, ${kcal(plate.total.kcal)} calories`}.</p>
+      <p className="lead">{cap(plateLine(plate, avoid))}. {[`About ${minutesFor(plate, avoid)} minutes`, ...totals(plate.total, numbers)].join(', ')}.</p>
       <div className="thumb wide" data-field={fieldOf(plate.dish)}><PlateArt plate={plate} avoid={avoid} /></div>
 
       <div className="recipe">
@@ -56,7 +60,7 @@ export default function Make({ session, act }) {
             <h2 aria-live="polite">For {count === 1 ? 'one plate' : `${count} plates`}</h2>
           </Stepper>
           <ul className="list">
-            {ingredientsFor(all, avoid).map((r, i) => <li key={i}><b>{r.amount}</b><span>{r.name}</span>{!hideNumbers && <small>{r.grams} g</small>}</li>)}
+            {ingredientsFor(all, avoid).map((r, i) => <li key={i}><b>{r.amount}</b><span>{r.name}</span>{numbers !== 'none' && <small>{r.grams} g</small>}</li>)}
           </ul>
           {also && <p className="small">Also: {also}.</p>}
         </section>
@@ -73,20 +77,20 @@ export default function Make({ session, act }) {
         )}
       </div>
 
-      <Finish key={session.turn} act={act} />
+      <Finish key={session.turn} act={act} name={name} kinds={[...new Set(Object.values(plate.pick).filter(Boolean).map(kindOf))].filter((kind) => !state.settings.no.includes(kind))} onRuleOut={never} />
       <div className="actions">
         <button type="button" className="quiet" aria-pressed={saved} onClick={() => act.go(keep)}>{saved && <Icon name="check" size={18} />}{saved ? 'Saved' : 'Save for later'}</button>
         {!planned && (state.week?.plates.length ?? 0) < MOST && <button type="button" className="quiet" onClick={() => act.go(addToWeek)}>Add to your week</button>}
         {planned && !cooking && <a className="quiet" href="#week"><Icon name="check" size={18} />In your week</a>}
         <Share name={name} url={linkTo(plateHash(usual, plate))} />
-        <CopyButton text={recipeText(plate, name, avoid, count)}>Copy recipe</CopyButton>
+        <CopyButton text={recipeText(plate, name, avoid, count, numbers)}>Copy recipe</CopyButton>
       </div>
     </Page>
   );
 }
 
 /** "I made this", then the one question that teaches the app anything. */
-function Finish({ act }) {
+function Finish({ act, name, kinds, onRuleOut }) {
   const [step, setStep] = useState('cook');
   const answer = (again) => {
     act.go(rate, again);
@@ -102,7 +106,16 @@ function Finish({ act }) {
         </>
       )}
       {step === 'yes' && <p>Good. It’s in Saved, and you’ll see more like it.</p>}
-      {step === 'no' && <p>Noted. You’ll see less like it.</p>}
+      {step === 'no' && (
+        <>
+          <p>Noted. You’ll see less like it.</p>
+          <div className="why">
+            {kinds.length > 0 && <p>If it was one food, tap it and it won’t be suggested again.</p>}
+            <div className="pills">{kinds.map((kind) => <button key={kind} type="button" className="pill-button" onClick={() => onRuleOut(kind)}>{kindName(kind)}</button>)}</div>
+            <p>Something else? <Write about={name} start="What didn’t work: ">Say what went wrong</Write></p>
+          </div>
+        </>
+      )}
     </div>
   );
 }

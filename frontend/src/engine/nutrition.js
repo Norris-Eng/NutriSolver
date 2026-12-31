@@ -1,10 +1,10 @@
-import { FOODS } from '../data/foods.js';
+import { ALLERGENS, FOODS, KINDS } from '../data/foods.js';
 import { USDA } from '../data/usda.generated.js';
 import { EMISSIONS } from '../data/emissions.js';
 
-const NUTRIENTS = ['kcal', 'p', 'f', 'c', 'fib', 'co2'];
+const NUTRIENTS = ['kcal', 'p', 'f', 'c', 'fib', 'sat', 'na', 'fe', 'ca', 'co2'];
 
-export const zero = () => ({ kcal: 0, p: 0, f: 0, c: 0, fib: 0, co2: 0 });
+export const zero = () => Object.fromEntries(NUTRIENTS.map((k) => [k, 0]));
 
 export function add(total, part, times = 1) {
   for (const k of NUTRIENTS) total[k] += (part[k] ?? 0) * times;
@@ -27,7 +27,34 @@ export function allergensOf(id, avoid = []) {
   return [...new Set(food.parts.flatMap(([part]) => FOODS[resolve(part, avoid)].a))];
 }
 
-export const isAllowed = (id, avoid = []) => !allergensOf(id, avoid).some((x) => avoid.includes(x));
+const names = new Map();
+
+/** Every name a food can be ruled out by: its own, its kind's, what it's bought as, and those of whatever is in it. */
+function namesOf(id) {
+  if (!names.has(id)) {
+    const { from = [], parts = [] } = FOODS[id];
+    const inside = [from, parts.map(([part]) => part)].flat(2);
+    names.set(id, [id, ...Object.keys(KINDS).filter((kind) => KINDS[kind][1].includes(id)), ...inside.flatMap(namesOf)]);
+  }
+  return names.get(id);
+}
+
+/**
+ * "avoid" holds allergens, and can also hold foods or kinds of food that someone doesn't like. The two
+ * differ in one way: an allergen never comes back, but a dislike gives way when nothing else fits.
+ */
+export const isAllowed = (id, avoid = []) => !allergensOf(id, avoid).some((x) => avoid.includes(x)) && !namesOf(id).some((x) => avoid.includes(x));
+const allergens = ALLERGENS.map(([id]) => id);
+export const onlyAllergens = (avoid = []) => avoid.filter((x) => allergens.includes(x));
+
+/** What someone means when they turn a food down: "tofu" for any tofu, "carrots" for carrot sticks. */
+export function kindOf(id) {
+  const { from } = FOODS[id];
+  const kinds = Object.keys(KINDS).filter((kind) => KINDS[kind][1].includes(id));
+  return kinds.length === 1 ? kinds[0] : typeof from === 'string' ? kindOf(from) : id;
+}
+export const kindName = (id) => KINDS[id]?.[0] ?? FOODS[id].list ?? FOODS[id].pl ?? FOODS[id].n;
+export const isKind = (id) => typeof id === 'string' && (Object.hasOwn(KINDS, id) || (Object.hasOwn(FOODS, id) && kindOf(id) === id));
 
 function commodity(shares, kg) {
   return Object.entries(shares ?? {}).reduce((sum, [name, x]) => sum + EMISSIONS[name] * x * kg, 0);
@@ -38,7 +65,7 @@ const cache = new Map();
 /** Nutrition in one kitchen unit (a cup, a block, a tablespoon). Missing USDA values count as zero. */
 export function perUnit(id, avoid = []) {
   const real = resolve(id, avoid);
-  const key = `${real}|${FOODS[real].parts ? avoid.join() : ''}`;
+  const key = `${real}|${FOODS[real].parts ? onlyAllergens(avoid).join() : ''}`;
   if (cache.has(key)) return cache.get(key);
 
   const food = FOODS[real];

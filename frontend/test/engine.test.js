@@ -23,6 +23,14 @@ test('every plate reaches its protein, in amounts from the list', () => {
   }
 });
 
+test('plates are less salty than the meals they stand in for, and none is a salt lick', () => {
+  const middle = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+  const plates = USUALS.flatMap(({ id }) => taps(id, 12)).map((p) => p.total.na);
+  assert.ok(middle(plates) < 0.8 * middle(USUALS.map(({ id }) => totalsFor(id).na)));
+  assert.ok(Math.max(...plates) < 2000);
+  assert.ok(plates.filter((na) => na > 1000).length < 0.2 * plates.length);
+});
+
 test('protein targets from 20 to 50 g are met at every size', () => {
   for (const { id, meals } of USUALS) {
     if (meals[0] === 'snack') continue;

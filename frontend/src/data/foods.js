@@ -21,6 +21,23 @@
  * also   what that line calls for besides the food itself, for the shopping list
  */
 
+/**
+ * What people mean together when they say they don't like something: [name, foods]. Any other food
+ * stands for itself. Peas and carrots come in one bag, so ruling out either rules out the bag.
+ */
+export const KINDS = {
+  tofu: ['Tofu', ['tofu-sf', 'tofu-xf', 'tofu-silken', 'tofu-baked']],
+  meats: ['Plant-based meats', ['chickn', 'ground', 'patty', 'sausage']],
+  beans: ['Beans', ['black-beans', 'pinto-beans', 'kidney-beans', 'white-beans', 'bean-patty']],
+  peas: ['Green peas', ['peas', 'peas-carrots']],
+  carrots: ['Carrots', ['carrots', 'peas-carrots']],
+  pancakes: ['Oat pancakes', ['oat-pancakes', 'oat-pancakes-pea']],
+  // Single foods that go by a plainer name than the one on the shopping list.
+  lentils: ['Lentils', ['lentils']], tvp: ['Soy crumbles', ['tvp']], oats: ['Oats', ['oats']], pita: ['Pita', ['pita']], 'tortilla-flour': ['Flour tortillas', ['tortilla-flour']],
+  tomatoes: ['Tomatoes', ['tomatoes']], lettuce: ['Lettuce', ['lettuce']], cabbage: ['Cabbage', ['cabbage']],
+  teriyaki: ['Teriyaki sauce', ['teriyaki']], 'coconut-milk': ['Coconut milk', ['coconut-milk']], 'crushed-tomatoes': ['Canned tomatoes', ['crushed-tomatoes']],
+};
+
 const CUP = { u: 'cup' };
 const BEANS = { ...CUP, k: 'protein', g: 180, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, a: [], co2: { pulses: 0.45 }, m: 4, leg: 1 };
 const VEG = { ...CUP, k: 'veg', a: [], co2: { veg: 1 } };
@@ -192,7 +209,7 @@ export const FOODS = {
   avocado: { n: 'Avocado', pl: 'Avocados', s: 'avocado', k: 'fruit', u: '', g: 136, q: [1 / 4, 1 / 2], t: 1 / 4, fdc: 171706, a: [], co2: { fruit: 1.4 }, m: 1, buy: 'Avocados', cold: 1, cut: 'sliced' },
   salsa: { ...CUP, n: 'Salsa', s: 'salsa', k: 'staple', g: 259, q: [1 / 4, 1 / 2], t: 1 / 4, fdc: 174524, a: [], co2: { tomato: 1.1 }, m: 1, buy: 'Salsa', cold: 1 },
   marinara: { ...CUP, n: 'Marinara', s: 'marinara', k: 'staple', g: 264, q: [1 / 2, 3 / 4, 1], t: 1 / 2, fdc: 171192, a: [], co2: { tomato: 1.3 }, m: 5, buy: 'Jarred marinara', check: 'Some jars have parmesan in them.', how: 'Warm {x}.' },
-  teriyaki: { n: 'Teriyaki sauce', s: 'teriyaki', k: 'staple', u: 'tbsp', g: 18, q: [1, 2, 3], t: 2, fdc: 171167, a: ['soy', 'gluten'], co2: { pulses: 1 }, m: 1, buy: 'Teriyaki sauce', check: 'Look for one without honey.', cold: 1 },
+  teriyaki: { n: 'Less-sodium teriyaki sauce', s: 'teriyaki', w: 'teriyaki sauce', k: 'staple', u: 'tbsp', g: 18, q: [1, 2, 3], t: 2, fdc: 172890, a: ['soy', 'gluten'], co2: { pulses: 1 }, m: 1, buy: 'Less-sodium teriyaki sauce', check: 'Look for one without honey. Regular has about twice the salt.', cold: 1 },
   bbq: { n: 'BBQ sauce', s: 'BBQ sauce', k: 'staple', u: 'tbsp', g: 17, q: [1, 2, 3], t: 2, fdc: 2709750, a: [], co2: { tomato: 1.3 }, m: 1, buy: 'BBQ sauce', check: 'Some have honey, or anchovy in the Worcestershire.', cold: 1 },
   'vegan-cheese': { ...CUP, n: 'Plant-based cheese', s: 'plant-based cheese', k: 'staple', g: 112, q: [1 / 4, 1 / 3, 1 / 2], t: 1 / 4, fdc: 2675293, a: ['treenut'], co2: { nuts: 1 }, m: 1, pricey: 1, buy: 'Plant-based cheese shreds', check: '“Lactose-free” cheese is still dairy. Look for “vegan”. Some brands use soy or cashews.', cold: 1 },
   'vegan-mayo': { n: 'Vegan mayo', s: 'vegan mayo', k: 'staple', u: 'tbsp', g: 14, q: [1, 2], t: 1, fdc: 1923627, a: ['soy'], co2: { pulses: 1 }, m: 1, buy: 'Vegan mayo', cold: 1 },
@@ -220,7 +237,7 @@ export const FOODS = {
   'maple-top': { n: 'Maple syrup', s: 'maple', w: 'maple syrup', k: null, from: 'maple', u: 'tbsp', g: 20, q: [1, 2], t: 1, fdc: 169661, a: [], co2: { sugar: 1 }, m: 1, buy: 'Maple syrup', cold: 1 },
   'curry-powder': { n: 'curry powder', k: 'staple', u: 'tsp', g: 2, fdc: 170924, a: [], co2: {}, buy: 'Curry powder', check: 'Curry powder is fine. Jarred Thai curry paste often has shrimp or fish sauce.', list: 'Curry powder' },
   'chili-powder': { n: 'chili powder', k: null, u: 'tsp', g: 2.7, fdc: 171319, a: [], co2: {}, buy: 'Chili powder' },
-  broth: { n: 'vegetable broth', k: null, u: 'cup', g: 221, fdc: 171583, a: [], co2: {}, buy: 'Vegetable broth or a bouillon cube', check: 'Some bouillon cubes contain wheat or milk, and “chicken flavor” usually isn’t vegan.' },
+  broth: { n: 'low-sodium vegetable broth', k: null, u: 'cup', g: 240, fdc: 2695224, a: [], co2: {}, buy: 'Low-sodium vegetable broth', check: 'Regular broth has about five times the salt. Some bouillon cubes contain wheat or milk, and “chicken flavor” usually isn’t vegan.' },
   'white-beans-sauce': { n: 'white beans', k: null, from: 'white-beans', u: 'tbsp', g: 11.25, fdc: 2644286, fiber: 2707357, a: [], co2: { pulses: 0.45 }, buy: 'Canned white beans' },
   'silken-sauce': { n: 'silken tofu', k: null, from: 'tofu-silken', u: 'tbsp', g: 15.5, fdc: 172461, a: ['soy'], co2: { tofu: 1 }, buy: 'Silken tofu' },
   'yogurt-sauce': { n: 'soy yogurt', k: null, from: 'soy-yogurt', u: 'tbsp', g: 15.3, fdc: 2707444, a: ['soy'], co2: { soymilk: 1.3 }, buy: 'Plain soy yogurt' },
@@ -308,7 +325,7 @@ export const FOODS = {
   },
   'brothy': {
     n: 'Vegetable broth', s: 'broth', w: 'a garlicky broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 10,
-    parts: [['broth', 2]], cook: 'Simmer {pot} in {parts} with garlic powder, pepper and a bay leaf, 10 minutes.',
+    parts: [['broth', 2]], cook: 'Simmer {pot} in {parts} with garlic powder, pepper and a bay leaf, 10 minutes. Salt it to taste.',
   },
   'lemon-garlic': {
     n: 'Lemon-garlic sauce', s: 'lemon-garlic sauce', k: null, u: 'tbsp', per: 6, q: [6, 9], t: 6, m: 4,
@@ -332,7 +349,7 @@ export const FOODS = {
   },
   'tomato-brothy': {
     n: 'Tomato broth', s: 'tomato broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 12,
-    parts: [['broth', 1.5], ['crushed-tomatoes', 8]], cook: 'Simmer {pot} in {parts} with garlic powder and oregano, 12 minutes.',
+    parts: [['broth', 1.5], ['crushed-tomatoes', 8]], cook: 'Simmer {pot} in {parts} with garlic powder and oregano, 12 minutes. Salt it to taste.',
   },
 };
 

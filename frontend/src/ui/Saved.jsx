@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { fieldOf } from '../art/fields.js';
 import { contextOf, forget, reopen } from '../engine/session.js';
 import { myNumbers } from '../engine/store.js';
-import { refit } from '../engine/suggest.js';
+import { refitAnyway } from '../engine/suggest.js';
 import { plateLine, plateName } from '../engine/words.js';
-import { CopyButton, Icon, Page, PlateArt } from './bits.jsx';
+import { CopyButton, Icon, Page, PlateArt, Write } from './bits.jsx';
 import { AddPanel } from './HomeScreen.jsx';
 
 export default function Saved({ session, act }) {
@@ -12,7 +12,7 @@ export default function Saved({ session, act }) {
   const { avoid } = state.settings;
   const [note, setNote] = useState('');
   const open = (saved) => {
-    if (!refit(saved, contextOf({ ...session, usual: saved.usual }))) {
+    if (!refitAnyway(saved, contextOf({ ...session, usual: saved.usual }))) {
       setNote(`${plateName(saved)} has something you now leave out.`);
       return;
     }
@@ -26,7 +26,7 @@ export default function Saved({ session, act }) {
       <p className="aside" role="status">{note}</p>
       <ul className="saved">
         {state.saved.map((x) => {
-          const plate = refit(x, contextOf({ ...session, usual: x.usual })) ?? { ...x, amounts: null };
+          const plate = refitAnyway(x, contextOf({ ...session, usual: x.usual })) ?? { ...x, amounts: null };
           return (
             <li key={`${x.dish}${Object.values(x.pick)}`}>
               <button type="button" className="saved-open" onClick={() => open(x)}>
@@ -41,10 +41,13 @@ export default function Saved({ session, act }) {
       <AddPanel />
       {state.days.length > 0 && (
         <section className="panel">
-          <h2>Helping test this?</h2>
-          <p>The app doesn’t report anything about you. If someone asked you to try it, you can copy these few numbers and send them yourself.</p>
+          <h2>Want to help make this better?</h2>
+          <p>The app doesn’t report anything about you, so nobody knows how it’s going unless you say. You can send these few numbers, and whatever you’d change.</p>
           <pre>{myNumbers(state)}</pre>
-          <CopyButton text={myNumbers(state)}>Copy my numbers</CopyButton>
+          <div className="actions">
+            <Write className="quiet" about="how it’s going" start={`${myNumbers(state)}\n\nWhat I’d change: `}>Email them</Write>
+            <CopyButton text={myNumbers(state)}>Copy</CopyButton>
+          </div>
         </section>
       )}
     </Page>

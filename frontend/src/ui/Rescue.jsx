@@ -1,12 +1,13 @@
 import { Component } from 'react';
 import { erase } from '../engine/store.js';
+import { Write } from './bits.jsx';
 
 /** If a page ever crashes, says so and offers a way out. What's saved could crash it again on every visit. */
 export default class Rescue extends Component {
-  state = { broken: false };
+  state = { broken: null };
 
-  static getDerivedStateFromError() {
-    return { broken: true };
+  static getDerivedStateFromError(error) {
+    return { broken: String(error?.message ?? error) || 'No reason given' };
   }
 
   leave = (startOver) => {
@@ -27,6 +28,7 @@ export default class Rescue extends Component {
           <button type="button" className="first" onClick={() => this.leave(false)}>Open it again</button>
           <button type="button" className="second" onClick={() => this.leave(true)}>Start over</button>
         </div>
+        <p className="small">It said “{this.state.broken}”. <Write about="something broke" start={`It said: ${this.state.broken}\n\nWhat I was doing: `}>Email that</Write> and it can be fixed for everyone.</p>
       </main>
     );
   }

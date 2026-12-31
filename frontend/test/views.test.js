@@ -3,7 +3,10 @@ import { after, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
+import { CONTACT } from '../src/config.js';
+import { FOODS } from '../src/data/foods.js';
 import { coachHash } from '../src/engine/link.js';
+import { kindOf } from '../src/engine/nutrition.js';
 import { plan } from '../src/engine/week.js';
 
 /** Every page drawn to text, so a crash or a stray "undefined" shows up without a browser. */
@@ -27,7 +30,9 @@ const states = {
   new: null,
   'well used': { settings: { protein: 45, size: 'big', avoid: ['peanut'], kitchenOnly: true }, have: ['tofu-xf', 'white-rice', 'broccoli', 'soy-sauce'], saved, days: ['2027-01-04'], made: 3, coach: dana, week, desk: { ...dana, week } },
   'an empty week': { week: { plates: [] }, desk: { name: 'Dana', week: { plates: [] } } },
-  'numbers hidden': { settings: { hideNumbers: true } },
+  'numbers hidden': { settings: { numbers: 'none' }, week: { ...week, from: '' } },
+  'numbers hidden, before there were three choices': { settings: { hideNumbers: true } },
+  'every number': { settings: { numbers: 'all', no: ['tofu', 'peanut-lime', 'mushrooms'] }, week },
   'nothing allowed but the basics': { settings: { avoid: ['soy', 'gluten', 'peanut', 'treenut', 'sesame'] }, saved },
 };
 
@@ -80,7 +85,43 @@ test('an iPhone is told once how to add this to the Home Screen, and Saved keeps
 });
 
 test('hiding the numbers hides all of them', () => {
-  for (const hash of ['', '#make', '#week']) assert.doesNotMatch(words(show(hash, states['numbers hidden'])), /\d+ g\b|calorie|\bkg\b/i, hash);
+  for (const state of ['numbers hidden', 'numbers hidden, before there were three choices']) {
+    for (const hash of ['', '#make', '#week']) assert.doesNotMatch(words(show(hash, states[state])), /\d+ g\b|calorie|\bkg\b/i, `${hash} (${state})`);
+  }
+});
+
+test('asking for every number brings carbs, fat and minerals, and says what isn’t counted', () => {
+  const home = words(show('', states['every number']));
+  assert.match(home, /\d+ g protein\. .* \d+ g carbs, \d+ g fat, \d+ calories, about \d+ minutes/);
+  assert.match(home, /Carbs \d+ g \d+ g Fat \d+ g \d+ g Saturated fat \d+ g \d+ g Sodium [\d,]+ mg [\d,]+ mg Iron \d+\.\d mg \d+\.\d mg Calcium [\d,]+ mg [\d,]+ mg/);
+  assert.match(home, /Salt you add yourself isn’t counted on either side/);
+  assert.match(words(show('#make', states['every number'])), /minutes, \d+ g protein, \d+ g carbs, \d+ g fat, \d+ calories\./);
+  assert.match(words(show('#week', states['every number'])), /\d+ g protein, \d+ g carbs, \d+ g fat, \d+ calories, \d+ min/);
+  // Nobody sees any of that without asking.
+  assert.doesNotMatch(words(show('', null)), /carbs|sodium/i);
+});
+
+test('when a long list of dislikes leaves nothing, the page says so, but not about a plate someone chose', () => {
+  const says = /Nothing for this meal leaves out everything you don’t like, so this one has [a-z]/;
+  const most = Object.keys(FOODS).filter((id) => ['protein', 'base', 'veg'].includes(FOODS[id].k)).map(kindOf);
+  assert.match(words(show('', { settings: { no: [...new Set(most)] } })), says);
+  const now = { usual: 'chicken-rice', dish: 'rice-bowl', pick: { base: 'white-rice', protein: 'tofu-sf', veg: 'broccoli', sauce: 'peanut-lime', boost: null }, held: [], at: Date.now() - 1000 };
+  const chosen = words(show('', { settings: { no: ['tofu'] }, now, saved: [{ ...now, made: 1 }] }));
+  assert.match(chosen, /Crispy tofu rice bowl/);
+  assert.doesNotMatch(chosen, says);
+  assert.match(show('#plates', { settings: { no: ['tofu'] }, saved: [{ ...now, made: 1 }] }), /class="saved-open"[^]*?<svg/);
+});
+
+test('there is a way to write to someone, with a note started and nothing personal in it', () => {
+  const links = (hash, state) => [...show(hash, state).matchAll(/href="(mailto:[^"]+)"/g)].map((m) => new URL(m[1].replaceAll('&amp;', '&')));
+  const [about] = links('#about', null);
+  assert.equal(about.pathname, CONTACT);
+  assert.ok(words(show('#about', null)).includes(CONTACT), 'and it can be read and copied, for anyone without an email app');
+  const [meal] = links('', null);
+  assert.deepEqual([meal.pathname, meal.searchParams.get('subject'), meal.searchParams.get('body')], [CONTACT, 'NutriSolver: a meal to add', 'I’d normally eat: ']);
+  const [numbers] = links('#plates', { days: ['2027-01-04'], made: 2, coach: dana });
+  assert.match(numbers.searchParams.get('body'), /^Days opened: \d+\r\nPlates made: 2\r\n[\s\S]*What I’d change: $/);
+  assert.doesNotMatch(numbers.href, /Dana/);
 });
 
 test('a coach’s week opens on the week, under their name, with one list to shop from', () => {

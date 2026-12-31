@@ -19,12 +19,12 @@ function QR({ text }) {
 }
 
 /** The client's plates are measured to what the coach has set, on an empty kitchen. */
-const contextFor = ({ protein, size, avoid }) => ({ settings: { protein, size, avoid }, have: [], taste: {}, made: 0 });
+const contextFor = ({ protein, size, avoid, numbers }) => ({ settings: { protein, size, avoid, numbers }, have: [], taste: {}, made: 0 });
 
 export default function Coach({ session, act }) {
-  const { desk } = session.state;
+  const { desk, settings: { numbers } } = session.state; // how many numbers is the coach's own choice, and doesn't travel in the link
   const { week } = desk;
-  const ctx = useMemo(() => contextFor({ protein: desk.protein, size: desk.size, avoid: desk.avoid }), [desk.protein, desk.size, desk.avoid]);
+  const ctx = useMemo(() => contextFor({ protein: desk.protein, size: desk.size, avoid: desk.avoid, numbers }), [desk.protein, desk.size, desk.avoid, numbers]);
   const plates = useMemo(() => measure(week?.plates ?? [], ctx).filter(Boolean), [week, ctx]);
   const { rows } = useMemo(() => shoppingList(plates, { avoid: desk.avoid }), [plates, desk.avoid]);
 

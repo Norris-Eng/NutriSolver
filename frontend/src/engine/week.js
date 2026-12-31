@@ -4,7 +4,7 @@ import { USUALS } from '../data/usuals.js';
 import { resolve } from './nutrition.js';
 import { cleanPlate, MOST_EACH, weekPlate } from './plate.js';
 import { alsoFor } from './recipe.js';
-import { candidates, family, refit, USUAL } from './suggest.js';
+import { candidates, family, patch, refit, refitAnyway, USUAL } from './suggest.js';
 import { cap, lower, plateName } from './words.js';
 
 /**
@@ -98,9 +98,9 @@ function bestFor(usual, others, ctx, { n, seed, passed = [], now }) {
   return best?.plate ?? null;
 }
 
-/** Every plate measured for today's settings, or null where one is ruled out. */
+/** Every plate measured for today's settings, or null where an allergen rules one out. */
 export const measure = (plates, ctx) => plates.map((p) => {
-  const plate = refit(p, { ...forWeek(ctx), usual: p.usual });
+  const plate = refitAnyway(p, { ...forWeek(ctx), usual: p.usual });
   return plate && { ...plate, usual: p.usual, n: p.n, done: p.done, again: p.again };
 });
 
@@ -163,10 +163,25 @@ const within = (n) => Math.min(MOST_EACH, Math.max(1, n));
 /** More or fewer plates of one meal, or of every meal. */
 export const count = (week, by, at) => ({ ...week, plates: week.plates.map((p, i) => (at === undefined || i === at ? { ...p, n: within(p.n + by) } : p)) });
 
-/** Replaces whatever new settings rule out, and leaves the rest alone. */
+/**
+ * Replaces whatever new settings rule out, and leaves the rest alone. A plate keeps its dish where it
+ * can, so the week stays close to what was planned. One that's already cooked stays, unless it has
+ * an allergen in it.
+ */
 export function mend(week, ctx, seed = 1) {
   const c = forWeek(ctx);
-  return measure(week.plates, c).reduce((w, plate, at) => (plate ? w : change(w, at, c, seed + at)), week);
+  return week.plates.reduce((w, old, at) => {
+    const own = { ...c, usual: old.usual };
+    const safe = refitAnyway(old, own);
+    if (refit(old, own) || (old.done && safe)) return w;
+    const patched = patch(old, own);
+    if (patched && !others(w, at, c).some((o) => plateName(o) === plateName(patched))) {
+      return { ...put(w, at, weekPlate({ usual: old.usual, dish: old.dish, pick: patched.pick, n: old.n })), passed: [...w.passed, cleanPlate(old)].slice(-12) };
+    }
+    const next = change(w, at, c, seed + at);
+    // When every plate for this meal has something they don't like, another one is no better.
+    return safe && !refit(next.plates[at], own) ? w : next;
+  }, week);
 }
 
 const plural = (pack, n) => (n === 1 ? pack : { loaf: 'loaves', box: 'boxes', bunch: 'bunches', pouch: 'pouches' }[pack] ?? `${pack}s`);

@@ -7,7 +7,7 @@ import { MOST_EACH } from '../engine/plate.js';
 import { minutesFor } from '../engine/recipe.js';
 import { USUAL } from '../engine/suggest.js';
 import { addMeal, addPlate, change, cookOnce, count, measure, MOST, needsOf, remove, swapIn } from '../engine/week.js';
-import { frac, list, lower, plateLine, plateName } from '../engine/words.js';
+import { frac, list, lower, plateLine, plateName, totals } from '../engine/words.js';
 import { Icon, PlateArt, Stepper } from './bits.jsx';
 import MealSheet from './MealSheet.jsx';
 import Rows from './Rows.jsx';
@@ -23,9 +23,10 @@ const facts = (items) => items.filter(Boolean).map((x) => x.replaceAll(' ', '\u0
  * edit    (change, name) => {}, where change is (week, ctx, seed) => week and a name makes it undoable
  * whose   'your' or 'their', for "for your chicken and rice"
  * onCook  (index) => {}. Without it, tapping a plate opens its details
+ * onRuleOut  (kind of food) => {}, for one's own week
  * saved   plates kept earlier, offered next to the list of meals
  */
-export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, saved }) {
+export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, onRuleOut, saved }) {
   const { settings } = ctx;
   const [open, setOpen] = useState(null);
   const [instead, setInstead] = useState(null);
@@ -59,7 +60,7 @@ export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, sa
                 key={i} plate={measured[i]} settings={settings} whose={whose} mixed={least !== most} open={open === i} onToggle={() => setOpen(open === i ? null : i)}
                 onOpen={onCook ? () => onCook(i) : () => setOpen(open === i ? null : i)}
               >
-                <Rows key={measured[i].dish} plate={measured[i]} ctx={{ ...ctx, usual: measured[i].usual }} listed={listed} onSwap={(_, o) => edit((w) => swapIn(w, i, o.plate))} />
+                <Rows key={measured[i].dish} plate={measured[i]} ctx={{ ...ctx, usual: measured[i].usual }} listed={listed} onSwap={(_, o) => edit((w) => swapIn(w, i, o.plate))} onRuleOut={onRuleOut} />
                 <Stepper label="How many plates of this one" less={measured[i].n > 1 && (() => edit((w) => count(w, -1, i)))} more={measured[i].n < MOST_EACH && (() => edit((w) => count(w, 1, i)))}><p aria-live="polite">Make {plates(measured[i].n)}</p></Stepper>
                 <div className="actions">
                   <button type="button" className="quiet" onClick={() => edit((w, c, seed) => change(w, i, c, seed))}>Something else</button>
@@ -85,7 +86,7 @@ export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, sa
 }
 
 function Card({ plate, settings, whose, mixed, open, onToggle, onOpen, children }) {
-  const { avoid, hideNumbers } = settings;
+  const { avoid, numbers } = settings;
   const name = plateName(plate, avoid);
   return (
     <li className="planned" data-open={open || undefined}>
@@ -95,7 +96,7 @@ function Card({ plate, settings, whose, mixed, open, onToggle, onOpen, children 
           <span className="saved-text">
             <b>{name}</b>
             <span>{open ? plateLine(plate, avoid) : `for ${whose} ${USUAL[plate.usual].s}`}</span>
-            <small>{plate.done && <span className="made"><Icon name="check" size={16} />Made</span>}{facts([mixed && plates(plate.n), !hideNumbers && `${Math.round(plate.total.p)} g protein`, `${minutesFor(plate, avoid)} min`])}</small>
+            <small>{plate.done && <span className="made"><Icon name="check" size={16} />Made</span>}{facts([mixed && plates(plate.n), ...totals(plate.total, numbers).slice(0, numbers === 'all' ? 4 : 1), `${minutesFor(plate, avoid)} min`])}</small>
           </span>
         </button>
         <button type="button" className="do" aria-expanded={open} aria-label={`${open ? 'Done changing' : 'Change'} ${name}`} onClick={onToggle}>{open ? 'Done' : 'Change'}</button>

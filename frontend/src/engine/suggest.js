@@ -1,7 +1,7 @@
 import { DISH, DISHES } from '../data/dishes.js';
 import { FOODS } from '../data/foods.js';
 import { USUALS } from '../data/usuals.js';
-import { isAllowed, shelfItems, usualTotals } from './nutrition.js';
+import { isAllowed, onlyAllergens, shelfItems, usualTotals } from './nutrition.js';
 import { lacksLysine, solve } from './solver.js';
 import { optionsFor, part, plateName } from './words.js';
 
@@ -76,6 +76,19 @@ function fiberCost(fiber, made = 0) {
   return 0.018 * over * over * Math.max(0, 1 - made / 10);
 }
 
+/** A gentle lean away from plates with close to half a day's sodium. They stay possible: some people want the ramen. */
+const saltCost = (sodium) => 0.9 * (Math.max(0, sodium - 1000) / 500) ** 2;
+
+/**
+ * What to fall back on when nothing fits everything someone leaves out: allergens still count, and
+ * each food they don't like counts against a plate instead of ruling it out.
+ */
+const lenient = (ctx) => {
+  const avoid = ctx.settings?.avoid ?? [];
+  return { ...ctx, disliked: avoid, settings: { ...ctx.settings, avoid: onlyAllergens(avoid) } };
+};
+const fits = (pick, avoid) => Object.values(pick).every((id) => !id || isAllowed(id, avoid));
+
 /** Cost of everything that isn't protein, calories or portions. */
 function softCost(dishId, pick, ctx) {
   const dish = DISH[dishId];
@@ -87,6 +100,7 @@ function softCost(dishId, pick, ctx) {
   }
   if (pick.boost) cost += 0.9;
   if (lacksLysine(pick)) cost += 2.5;
+  if (ctx.disliked) cost += 9 * Object.values(pick).filter((id) => id && !isAllowed(id, ctx.disliked)).length;
   if (ctx.settings?.kitchenOnly) cost += 9 * missingFrom(pick, ctx.have ?? []).length;
   return cost;
 }
@@ -113,7 +127,7 @@ export function fit(dishId, pick, ctx, { hold = false } = {}) {
     if (taken.has(p.boost)) continue;
     const plate = solve(dishId, p, target, avoid);
     // A small pull towards leaving the plate as it was, so a swap doesn't reshuffle the rest.
-    plate.score = plate.cost + softCost(dishId, p, ctx) + fiberCost(plate.total.fib, ctx.made) + (p === start ? 0 : 0.6);
+    plate.score = plate.cost + softCost(dishId, p, ctx) + fiberCost(plate.total.fib, ctx.made) + saltCost(plate.total.na) + (p === start ? 0 : 0.6);
     if (!best || plate.score < best.score) best = plate;
   }
   return { ...best, target };
@@ -178,8 +192,14 @@ function menuFor(usual, { settings = {}, have = [], recent = [] }) {
  *
  * ctx: usual, settings {protein, size, avoid, kitchenOnly}, have [shelf ids], taste {id: score},
  *      recent [plates already shown], made (plates cooked so far), seed
+ *
+ * settings.avoid can hold foods and kinds of food as well as allergens (see isAllowed).
  */
-export function suggest(ctx) {
+export const suggest = (ctx) => search(ctx) ?? search(lenient(ctx));
+/** Whether this meal has any plate at all without what someone leaves out. */
+export const anythingFits = (ctx) => Boolean(search(ctx));
+
+function search(ctx) {
   const usual = USUAL[ctx.usual];
   const avoid = ctx.settings?.avoid ?? [];
   const recent = ctx.recent ?? [];
@@ -188,7 +208,7 @@ export function suggest(ctx) {
   // The hand-picked opener comes first, unless it was just shown, something rules it out, or it
   // can't reach the protein.
   const opener = openerOf(usual);
-  const welcome = Object.values(opener.pick).every((id) => !id || (isAllowed(id, avoid) && (ctx.taste?.[id] ?? 0) > -2))
+  const welcome = fits(opener.pick, avoid) && Object.values(opener.pick).every((id) => (ctx.taste?.[id] ?? 0) > -2)
     && !(ctx.settings?.kitchenOnly && missingFrom(opener.pick, ctx.have ?? []).length)
     && !recent.some((r) => plateName(r, avoid) === plateName(opener, avoid));
   if (welcome) {
@@ -199,7 +219,7 @@ export function suggest(ctx) {
   const { dishes, reach } = menuFor(usual, ctx);
 
   let best = null;
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 28 && dishes.length; i++) {
     const dish = weighted(dishes, reach, random);
     const pick = randomPick(dish, ctx, random);
     if (!pick) continue;
@@ -219,14 +239,19 @@ export function suggest(ctx) {
  * any it already has in mind, and some random ones. Those in ctx.recent are left out.
  */
 export function candidates(ctx, count, extra = []) {
+  const found = spread(ctx, count, extra);
+  return found.length ? found : spread(lenient(ctx), count, extra);
+}
+
+function spread(ctx, count, extra) {
   const usual = USUAL[ctx.usual];
   const avoid = ctx.settings?.avoid ?? [];
   const random = rng(ctx.seed ?? 1);
   const known = new Set((ctx.recent ?? []).map((r) => plateName(r, avoid)));
   const { dishes, reach } = menuFor(usual, { ...ctx, recent: [] });
   const opener = openerOf(usual);
-  const picks = [{ ...opener, hold: true }, ...extra.map((p) => ({ dish: p.dish, pick: p.pick, hold: true }))].filter((x) => Object.values(x.pick).every((id) => !id || isAllowed(id, avoid)));
-  for (let i = 0; i < count; i++) {
+  const picks = [{ ...opener, hold: true }, ...extra.map((p) => ({ dish: p.dish, pick: p.pick, hold: true }))].filter((x) => fits(x.pick, avoid));
+  for (let i = 0; i < count && dishes.length; i++) {
     const dish = weighted(dishes, reach, random);
     const pick = randomPick(dish, ctx, random);
     if (pick) picks.push({ dish: dish.id, pick, hold: false });
@@ -236,23 +261,39 @@ export function candidates(ctx, count, extra = []) {
   return fresh.length ? fresh : plates;
 }
 
-/** Every alternative for one part, each already re-portioned so the plate still lands on target. */
+/** Every alternative for one part, each already re-portioned so the plate still lands on target. What's there now is always one of them. */
 export function swapsFor(plate, slot, ctx) {
   const dish = DISH[plate.dish];
   const avoid = ctx.settings?.avoid ?? [];
   const taken = new Set(Object.entries(plate.pick).filter(([s, id]) => id && s !== slot && s !== 'boost').map(([, id]) => id));
-  const found = usable(dish, slot, avoid)
-    .filter((o) => !taken.has(o.id))
+  const found = optionsFor(dish, slot)
+    .filter((o) => !taken.has(o.id) && (o.id === plate.pick[slot] || isAllowed(o.id, avoid)))
     .map((o) => ({ id: o.id, plate: o.id === plate.pick[slot] ? plate : fit(plate.dish, { ...plate.pick, [slot]: o.id }, ctx, { hold: slot === 'boost' || plate.held?.includes('boost') }) }));
   if (slot === 'boost') found.push({ id: null, plate: plate.pick.boost ? fit(plate.dish, { ...plate.pick, boost: null }, ctx, { hold: true }) : plate });
   return found;
 }
 
-/** Re-solves a plate as it stands, for when the target or allergens change. */
+/** Re-solves a plate as it stands, for when the target changes. Null if it has anything they leave out. */
 export function refit(plate, ctx) {
-  const avoid = ctx.settings?.avoid ?? [];
-  if (Object.values(plate.pick).some((id) => id && !isAllowed(id, avoid))) return null;
+  if (!fits(plate.pick, ctx.settings?.avoid)) return null;
   return { ...fit(plate.dish, plate.pick, ctx, { hold: plate.held?.includes('boost') }), held: plate.held };
+}
+
+/** The same, for a plate someone already has or kept on purpose: only an allergen rules it out. */
+export const refitAnyway = (plate, ctx) => refit(plate, ctx) ?? refit(plate, lenient(ctx));
+
+/** The same dish with only the parts they leave out changed. Null if one of them has no stand-in. */
+export function patch(plate, ctx) {
+  const avoid = ctx.settings?.avoid ?? [];
+  let next = plate;
+  for (const slot of Object.keys(plate.pick)) {
+    const id = next.pick[slot];
+    if (!id || isAllowed(id, avoid)) continue;
+    const others = swapsFor(next, slot, ctx).filter((o) => o.id !== id);
+    if (!others.length) return null;
+    next = { ...others.reduce((best, o) => (o.plate.score < best.plate.score ? o : best)).plate, held: plate.held };
+  }
+  return next;
 }
 
 /** Bases near enough alike that changing one for another is still the same meal. */

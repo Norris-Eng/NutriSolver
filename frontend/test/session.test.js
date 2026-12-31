@@ -4,7 +4,7 @@ import { USUALS } from '../src/data/usuals.js';
 import { coachHash, plateHash, weekHash } from '../src/engine/link.js';
 import {
   addToWeek, another, begin, canGoBack, check, choose, contextOf, cook, editWeek, follow, keep, lastChange, made, mealAt, nextWeek, plateOf, previous, rate, reopen,
-  setUp, stopTrying, swap, tryLink, undoWeek, weekContext,
+  setUp, stopTrying, swap, tryLink, takeBack, weekContext,
 } from '../src/engine/session.js';
 import { clean, setSettings } from '../src/engine/store.js';
 import { swapsFor } from '../src/engine/suggest.js';
@@ -136,7 +136,7 @@ test('checking things off the list fills the kitchen, and the next week starts f
   assert.deepEqual(next.state.week.plates.map((p) => p.usual).sort(), session.state.week.plates.map((p) => p.usual).sort());
   const names = (s) => s.state.week.plates.map((p) => plateName(p));
   assert.deepEqual(names(next).filter((n) => names(session).includes(n)), []);
-  assert.deepEqual([undoWeek(next).state.week, undoWeek(next).state.have], [session.state.week, session.state.have]);
+  assert.deepEqual([takeBack(next).state.week, takeBack(next).state.have], [session.state.week, session.state.have]);
 });
 
 test('cooking from the week marks the plate, and remembers how many and whether to have it again', () => {
@@ -150,17 +150,17 @@ test('cooking from the week marks the plate, and remembers how many and whether 
   assert.equal(another(session, 10).cooking, null);
   const more = addToWeek(session, 11);
   assert.equal(more.state.week.plates.length, 5);
-  assert.equal(undoWeek(editWeek(more, (w) => remove(w, 0), 'removed', 12)).state.week.plates.length, 5);
+  assert.equal(takeBack(editWeek(more, (w) => remove(w, 0), 'removed', 12)).state.week.plates.length, 5);
 });
 
 test('undo lasts until something else changes, so it can never take that with it', () => {
   const session = editWeek(begin(clean(null), '#week', evening), (w) => remove(w, 0), 'removed', 2);
   assert.equal(lastChange(session).after, 'removed');
   assert.equal(lastChange(another(session, 3)).after, 'removed'); // a new plate has nothing to do with the week
-  assert.equal(undoWeek(session).state.week.plates.length, 4);
+  assert.equal(takeBack(session).state.week.plates.length, 4);
   for (const later of [check(session, 'lime'), made(cook(session, 0, 3)), setUp(session, (s) => ({ ...s, have: ['tofu-xf'] }), 4)]) {
     assert.equal(lastChange(later), null);
-    assert.equal(undoWeek(later), later);
+    assert.equal(takeBack(later), later);
   }
 });
 
@@ -187,7 +187,7 @@ test('a week from a coach opens once, on the week page, and survives a Home Scre
   const second = follow(again, `#${coachHash({ name: 'Dana', protein: 35, avoid: ['peanut'] }, danasWeek().slice(1))}`, at(100));
   assert.equal(second.state.week.plates.length, 2);
   assert.equal(second.notice, 'week');
-  assert.deepEqual(undoWeek(second).state.week, session.state.week);
+  assert.deepEqual(takeBack(second).state.week, session.state.week);
 });
 
 test('a week someone sends has nothing in it that this person leaves out', () => {
@@ -243,7 +243,7 @@ test('a week counts once, and only when something from it is bought or cooked', 
   // A new week starts at nothing, taking it back changes nothing, and neither does a reload.
   const next = nextWeek(session, 4);
   assert.equal(next.state.weeks, 1);
-  assert.equal(check(undoWeek(next), 'maple').state.weeks, 1);
+  assert.equal(check(takeBack(next), 'maple').state.weeks, 1);
   assert.equal(made(cook(begin(roundTrip(session), '#week', at(1)), 0, 5)).state.weeks, 1);
   assert.equal(made(cook(next, 0, 5)).state.weeks, 2);
 
