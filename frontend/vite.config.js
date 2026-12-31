@@ -1,7 +1,28 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
-// https://vite.dev/config/
+/** Writes dist/sw.js with the list of built files, so the app opens without a connection. */
+function offline() {
+  let config;
+  return {
+    name: 'offline',
+    apply: 'build',
+    configResolved(resolved) {
+      config = resolved;
+    },
+    generateBundle(_, bundle) {
+      const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...readdirSync(config.publicDir)];
+      const hash = createHash('sha256').update(Object.keys(bundle).sort().join()).update(String(bundle['index.html']?.source ?? '')).digest('hex').slice(0, 10);
+      const source = readFileSync(join(config.root, 'src/sw.js'), 'utf8').replace("'__VERSION__'", JSON.stringify(hash)).replace('[/* FILES */]', JSON.stringify(files));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
-})
+  base: './', // works at any address, including a GitHub Pages project page
+  plugins: [react(), offline()],
+});

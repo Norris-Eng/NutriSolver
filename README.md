@@ -1,0 +1,58 @@
+# NutriSolver
+
+**Your usual, matched.** Tap the meal you'd normally eat and get a plant-based plate with about the same protein, measured in cups, spoons and blocks. Swap any part in one tap and the rest re-measures itself.
+
+No typing, no account, no server, no tracking. It is a static page that runs entirely on the visitor's device and works offline after the first visit.
+
+## Run it
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+`npm test` runs the checks, `npm run lint` lints, and `npm run build` writes the site to `frontend/dist`. Those files can be served from any static host, at any path.
+
+To put it on GitHub Pages: set **Settings → Pages → Source** to **GitHub Actions**, then run the **Publish to GitHub Pages** workflow from the **Actions** tab. Nothing is published until someone runs it.
+
+## Why it works this way
+
+- **It starts from what you already eat.** Most tools ask for a goal, a weight and a food diary before they give anything back. Here a plate is on the screen before the first tap.
+- **Animal foods are only ever something to match.** They appear in the list of usual meals and in the comparison, never in a suggestion. The first page says every plate is plant-based on purpose, and links to the reasons.
+- **Names lead with taste.** In experiments, putting "vegan" on a dish makes fewer people choose it ([Berke and Larson, 2023](https://www.media.mit.edu/publications/the-negative-impact-of-vegetarian-and-vegan-labels-results-from-randomized-controlled-experiments-with-us-consumers/)), and making plants the default makes more people choose them ([a set of three trials, 2022](https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2022.1001157/full)).
+- **Portions come from a list, not a formula's exact answer.** The solver tries every sensible combination of amounts ("½ cup", "¾ cup") and keeps the best, so it can never answer with 109.6 grams of doughnut.
+- **Dishes are templates of parts that belong together.** Any swap still makes a meal.
+- **The comparison shows the unflattering numbers too.** Matching protein with beans and tofu often costs 50 to 150 more calories, and the page says so.
+
+## Where things are
+
+```
+frontend/src/data      foods, dishes, usual meals, emissions, and the USDA snapshot
+frontend/src/engine    solver, suggestions and swaps, wording, recipes, storage, links
+frontend/src/art       code that draws each plate (there are no image files)
+frontend/src/ui        the pages
+frontend/test          checks for all of the above
+legacy/azure           the original Azure version, kept for reference
+```
+
+**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, and run `node scripts/usda-snapshot.mjs` to fetch its numbers. The tests will say what's missing.
+
+**To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`.
+
+## Links for coaches
+
+`#coach` makes a link that opens the app with a name, a protein target, a short note and a link to the coach's own page. Everything is inside the link. Nothing is stored anywhere, and anyone who has the link can read what's in it.
+
+## Data and credits
+
+- Nutrition: U.S. Department of Agriculture, Agricultural Research Service, [FoodData Central](https://fdc.nal.usda.gov/) (public domain). Each food in `foods.js` carries the id of its record.
+- Emissions: Poore and Nemecek (2018), processed by [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), CC BY 4.0. These are world averages, good for comparing two plates and not for accounting.
+- Typeface: [Gabarito](https://github.com/naipefoundry/gabarito), SIL Open Font License 1.1.
+- Code: MIT, see [LICENSE](LICENSE).
+
+These are meal ideas, not medical or dietary advice.
+
+## The original version
+
+`legacy/azure` holds the first version: a Python solver on Azure Functions with PostgreSQL and Terraform. Its own [README](legacy/azure/README.MD) describes it. Nothing in it runs or deploys any more, and its two deploy workflows are kept as files in `legacy/azure/workflows`. The matching front end is in the git history at `6acd59e`.

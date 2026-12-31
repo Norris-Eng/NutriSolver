@@ -9,7 +9,7 @@ env/
 !nutrisolver_seed_data.json
 !frontend/package.json
 !frontend/package-lock.json
-!api/host.json
+!legacy/azure/api/host.json
 
 .env
 
