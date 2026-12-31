@@ -2,7 +2,8 @@ import { FOODS, SHELVES } from '../data/foods.js';
 import { PACKS } from '../data/packs.js';
 import { USUALS } from '../data/usuals.js';
 import { resolve } from './nutrition.js';
-import { MOST_EACH, weekPlate } from './plate.js';
+import { cleanPlate, MOST_EACH, weekPlate } from './plate.js';
+import { alsoFor } from './recipe.js';
 import { candidates, family, refit, USUAL } from './suggest.js';
 import { cap, lower, plateName } from './words.js';
 
@@ -18,13 +19,17 @@ export const MOST = 12;
 const DINNERS = ['chicken-rice', 'beef-tacos', 'spaghetti', 'steak-potatoes'];
 
 /** Taken as given, like salt and dried spices, and only mentioned under the list. */
-const GIVEN = ['oil', 'vinegar', 'broth', 'chili-powder'];
+const GIVEN = ['oil', 'vinegar', 'broth', 'chili-powder', 'sugar'];
 
 /** Everything some plates use up: shelf id -> kitchen units, and which of the basics they need. */
 export function needsOf(plates) {
   const need = {}, given = new Set();
   const draw = (id, units) => {
     const food = FOODS[id];
+    if (!food) {
+      given.add(id);
+      return;
+    }
     if (food.parts) {
       for (const [part, x] of food.parts) draw(part, (units * x) / food.per);
       return;
@@ -39,6 +44,7 @@ export function needsOf(plates) {
   };
   for (const plate of plates) {
     for (const [slot, id] of Object.entries(plate.pick)) if (id) draw(id, plate.amounts[slot] * plate.n);
+    for (const id of alsoFor(plate)) draw(id, plate.n);
     if (plate.oil) given.add('oil');
   }
   return { need, given: GIVEN.filter((id) => given.has(id)) };
@@ -145,7 +151,7 @@ export function addPlate(week, usual, plate) {
 export function change(week, at, ctx, seed, usual = week.plates[at].usual) {
   const c = forWeek(ctx);
   const old = week.plates[at];
-  const passed = [...week.passed, old].slice(-12);
+  const passed = [...week.passed, cleanPlate(old)].slice(-12);
   const plate = bestFor(usual, others(week, at, c), c, { n: old.n, seed, passed });
   return plate ? { ...put(week, at, weekPlate(plate)), passed } : week;
 }

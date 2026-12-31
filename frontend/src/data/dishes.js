@@ -7,6 +7,8 @@
  * oil     teaspoons for the pan or tray, counted in the numbers. An option can add its own.
  * how     per-slot cooking line that replaces the food's own. Only salt, spices, water and lime may
  *         be mentioned here without being an ingredient: anything else could hide an allergen
+ * also    what the instructions call for beyond the ingredients, like a squeeze of lime, so that a
+ *         shopping list has it. On a dish, an option, or a food in foods.js
  * pot     parts that go into the pot together, unless they need browning first
  * end     the last step. sauce and cold arrive as ready-made text ("the peanut-lime sauce",
  *         "2 tbsp hemp hearts"); cold may be empty. sauces and colds are the same, unjoined.
@@ -21,7 +23,7 @@ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const CRISPY = { s: 'crispy tofu' };
 const CRISPY_CHICKPEA = { s: 'crispy chickpea', w: 'crispy chickpeas', how: 'Rinse {x}, pat dry, and fry in the oil until they crackle, 6 to 8 minutes.' };
-const SMASHED_CHICKPEA = { s: 'smashed chickpea', w: 'smashed chickpeas', q: [0.5, 0.75, 1], t: 0.75, m: 4, how: 'Rinse {x} and smash with lemon, salt and pepper.' };
+const SMASHED_CHICKPEA = { s: 'smashed chickpea', w: 'smashed chickpeas', q: [0.5, 0.75, 1], t: 0.75, m: 4, how: 'Rinse {x} and smash with lemon, salt and pepper.', also: ['lime'] };
 const SMOKY_CRUMBLE = { s: 'smoky crumble', w: 'smoky crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes. Brown it in the oil with chili powder, cumin and smoked paprika.' };
 const SMOKY_GROUND = { s: 'smoky crumble', w: 'smoky crumbles', how: 'Break up {x} in a hot pan and brown it with chili powder and cumin, 6 to 8 minutes.' };
 const SMOKY_TOFU = { s: 'smoky tofu', how: 'Crumble {x} into the hot oil with chili powder, cumin and salt. Fry until golden, about 8 minutes.' };
@@ -96,7 +98,7 @@ export const DISHES = [
     end: ({ sauce, cold }) => `Turn the heat up, add the rice and ${sauce}, and fry until the edges catch, about 3 minutes.${cold && ` Add ${cold}.`}`,
   },
   {
-    id: 'burrito-bowl', art: 'bowl', oil: 1,
+    id: 'burrito-bowl', art: 'bowl', oil: 1, also: ['lime'],
     name: (p) => `${cap(p.protein.s)} burrito bowl`, rest: ['veg', 'boost', 'sauce'], labels: { boost: 'Beans or seeds' },
     slots: {
       base: RICES,
@@ -108,7 +110,7 @@ export const DISHES = [
     end: ({ sauce, cold }) => `Pile it all into a bowl${cold && ` with ${cold}`}, then finish with ${sauce} and a squeeze of lime.`,
   },
   {
-    id: 'tacos', art: 'tacos', oil: 1,
+    id: 'tacos', art: 'tacos', oil: 1, also: ['lime'],
     name: (p) => `${cap(p.protein.s)} ${p.base.id === 'tortilla-flour' ? 'burrito' : 'tacos'}`, rest: ['veg', 'boost', 'sauce'], labels: { base: 'Tortillas', boost: 'Beans or corn' },
     slots: {
       base: ['tortilla-corn', 'tortilla-flour'],
@@ -172,7 +174,7 @@ export const DISHES = [
     slots: {
       base: ['bread', 'bagel', 'pita'],
       protein: [
-        ['white-beans', { s: 'garlicky white bean', w: 'garlicky white beans', q: [0.5, 0.75, 1], t: 0.75, how: 'Rinse {x} and mash with garlic powder, lemon and salt.' }],
+        ['white-beans', { s: 'garlicky white bean', w: 'garlicky white beans', q: [0.5, 0.75, 1], t: 0.75, how: 'Rinse {x} and mash with garlic powder, lemon and salt.', also: ['lime'] }],
         ['chickpeas', SMASHED_CHICKPEA], ['hummus', { q: [1 / 4, 1 / 3, 1 / 2], t: 1 / 3 }], 'tofu-baked', ['tempeh', { ...SMOKY_TEMPEH, oil: 1 }],
       ],
       veg: ['tomatoes', 'cucumber', ['mushrooms', { oil: 1 }], ['spinach', { q: [1, 2], t: 1, how: 'Add {x}, raw.' }]],
@@ -215,7 +217,7 @@ export const DISHES = [
     rest: ['veg', 'boost'],
     slots: {
       base: ['ww-pasta', 'pasta', 'lentil-pasta', 'chickpea-pasta'],
-      protein: ['lentils', ['tvp', { w: 'savory crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil with garlic and oregano.' }], ['ground', { w: 'savory crumbles' }], 'white-beans', ['sausage', { q: [0.5, 1, 1.5, 2] }], ['tofu-xf', { s: 'golden tofu', how: 'Crumble {x} into the hot oil and fry until golden, about 8 minutes.' }], 'chickn', 'chickpeas'],
+      protein: ['lentils', ['tvp', { w: 'savory crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil with garlic powder and oregano.' }], ['ground', { w: 'savory crumbles' }], 'white-beans', ['sausage', { q: [0.5, 1, 1.5, 2] }], ['tofu-xf', { s: 'golden tofu', how: 'Crumble {x} into the hot oil and fry until golden, about 8 minutes.' }], 'chickn', 'chickpeas'],
       veg: ['mushrooms', 'spinach', 'zucchini', 'broccoli', 'tomatoes', 'peppers'],
       sauce: ['marinara', 'creamy-tofu', 'creamy-bean', 'lemon-garlic'],
       boost: ['nooch', 'hemp', 'peas', 'walnuts'],
@@ -311,8 +313,8 @@ export const DISHES = [
       base: [['pita', { q: [1, 2], t: 2, how: 'Heat the oven to 450°F and lay {x} on a tray.' }], ['tortilla-flour', { q: [1, 2], t: 1, how: 'Heat the oven to 450°F and lay {x} on a tray.' }]],
       protein: [
         ['white-beans', { s: 'garlicky white bean', w: 'garlicky white beans', q: [0.5, 0.75, 1], t: 0.75, how: 'Rinse {x} and toss with garlic powder and salt.' }],
-        ['tofu-xf', { s: 'tofu ricotta', how: 'Mash {x} with lemon, garlic powder and salt until it looks like ricotta.' }],
-        ['tofu-sf', { s: 'tofu ricotta', how: 'Mash {x} with lemon, garlic powder and salt until it looks like ricotta.' }],
+        ['tofu-xf', { s: 'tofu ricotta', how: 'Mash {x} with lemon, garlic powder and salt until it looks like ricotta.', also: ['lime'] }],
+        ['tofu-sf', { s: 'tofu ricotta', how: 'Mash {x} with lemon, garlic powder and salt until it looks like ricotta.', also: ['lime'] }],
         ['sausage', { how: 'Slice {x} thin.' }], ['chickn', { how: 'Thaw and chop {x}.' }],
       ],
       veg: ['mushrooms', 'peppers', ['spinach', { q: [1, 2], t: 1, how: 'Top with {x}.' }], 'tomatoes'],
@@ -448,7 +450,7 @@ export const DISHES = [
         ['potato', { s: 'mash', m: 20, how: 'Cube {x} and boil until soft, about 12 minutes. Mash with half the oil, salt and a splash of the water.' }],
         ['sweet-potato', { s: 'sweet potato mash', m: 20, how: 'Cube {x} and boil until soft, about 12 minutes. Mash with half the oil, salt and a splash of the water.' }],
       ],
-      protein: ['sausage', 'seitan', ['tvp', { w: 'savory crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil with garlic and thyme.' }], 'tempeh', ['tofu-sf', CRISPY], ['lentils', { how: 'Warm {x} with thyme, salt and pepper.' }], ['tofu-xf', CRISPY], 'chickn'],
+      protein: ['sausage', 'seitan', ['tvp', { w: 'savory crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil with garlic powder and thyme.' }], 'tempeh', ['tofu-sf', CRISPY], ['lentils', { how: 'Warm {x} with thyme, salt and pepper.' }], ['tofu-xf', CRISPY], 'chickn'],
       veg: ['green-beans', 'peas-carrots', 'broccoli', 'brussels-sprouts', ['kale', { how: 'Cook {x} with a splash of water until soft. It starts as two big handfuls raw.' }], 'mushrooms', 'carrots'],
       sauce: ['gravy', 'maple-mustard', 'bbq'],
       boost: [['peas', { how: 'Microwave {x}, 2 minutes from frozen.' }], 'nooch', extra('white-beans', { how: 'Rinse {x} and warm them through.' }), extra('edamame'), 'hemp'],

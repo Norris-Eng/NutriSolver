@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DISHES } from '../src/data/dishes.js';
 import { ALLERGENS, FOODS } from '../src/data/foods.js';
 import { PACKS } from '../src/data/packs.js';
 import { USUALS } from '../src/data/usuals.js';
-import { allergensOf, shelfItems } from '../src/engine/nutrition.js';
-import { batch, ingredientsFor } from '../src/engine/recipe.js';
-import { rng, suggest } from '../src/engine/suggest.js';
+import { allergensOf, isAllowed, shelfItems } from '../src/engine/nutrition.js';
+import { alsoFor, batch, ingredientsFor, stepsFor } from '../src/engine/recipe.js';
+import { refit, rng, suggest } from '../src/engine/suggest.js';
 import { addMeal, change, count, emptyWeek, kitchenAfter, listText, measure, mend, needsOf, plan, remove, shoppingList, swapIn, usualDinners } from '../src/engine/week.js';
-import { plateName } from '../src/engine/words.js';
+import { optionsFor, plateName } from '../src/engine/words.js';
 
 const ctx = { settings: {}, have: [], taste: {}, made: 0 };
 const dinners = USUALS.filter((u) => u.meals[0] === 'dinner').map((u) => u.id);
@@ -19,7 +20,37 @@ function some(seed, n = 4) {
   return Array.from({ length: n }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]);
 }
 
-test('a planned week needs far fewer things from the shop, and still gives people their meals', () => {
+/** Things a recipe can call for in passing, and what has to be written down somewhere when it does. */
+const IN_PASSING = [[/\b(lemon|lime)\b/, 'lime'], [/\bbroth\b/, 'broth'], [/\bvinegar\b/, 'vinegar'], [/\bsugar\b/, 'sugar'], [/\bgarlic\b(?! (powder|and ginger powder))/, 'fresh garlic']];
+
+test('whatever a recipe calls for is in its ingredients, and on the list or assumed at home', () => {
+  let read = 0;
+  for (const avoid of [[], ['soy'], ['gluten']]) {
+    for (const dish of DISHES) {
+      const open = (slot) => optionsFor(dish, slot).filter(({ id }) => isAllowed(id, avoid));
+      const slots = Object.keys(dish.slots);
+      if (slots.some((slot) => slot !== 'boost' && !open(slot).length)) continue;
+      const first = Object.fromEntries(slots.map((slot) => [slot, slot === 'boost' ? null : open(slot)[0].id]));
+      for (const slot of slots) {
+        for (const { id } of open(slot)) {
+          const plate = { ...refit({ dish: dish.id, pick: { ...first, [slot]: id }, held: ['boost'] }, { ...without(avoid), usual: 'chicken-rice' }), n: 1 };
+          const { need, given } = needsOf([plate]);
+          const steps = stepsFor(plate, avoid).join(' ').toLowerCase().replace(/(lemon-|soy-)garlic sauce|garlic yogurt|garlicky/g, '');
+          const written = [...ingredientsFor(plate, avoid).map((r) => r.id), ...alsoFor(plate)].map((x) => (x === 'balsamic' ? 'vinegar' : x));
+          for (const [word, what] of IN_PASSING) {
+            if (!word.test(steps)) continue;
+            assert.ok(what in need || given.includes(what) || (what === 'vinegar' && 'balsamic' in need), `the list for ${plateName(plate)} has no ${what}: ${steps}`);
+            assert.ok(written.includes(what), `the ingredients for ${plateName(plate)} have no ${what}: ${steps}`);
+          }
+          read += 1;
+        }
+      }
+    }
+  }
+  assert.ok(read > 1200, `${read}`);
+});
+
+test('a planned week needs far fewer things from the store, and still gives people their meals', () => {
   let apart = 0, together = 0, strays = 0;
   const weeks = 24;
   for (let seed = 1; seed <= weeks; seed++) {

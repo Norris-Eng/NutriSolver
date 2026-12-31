@@ -1,7 +1,7 @@
 import { DISH } from '../data/dishes.js';
 import { FOODS } from '../data/foods.js';
 import { gramsPerUnit, resolve } from './nutrition.js';
-import { amount, cap, dryAmount, grams, list, lower, partsOf, phrase, spoons, title } from './words.js';
+import { amount, cap, dryAmount, grams, list, lower, part, partsOf, phrase, spoons, title } from './words.js';
 
 const orderOf = (dish) => dish.order ?? Object.keys(dish.slots);
 
@@ -105,6 +105,12 @@ export function ingredientsFor(plate, avoid = []) {
   return rows;
 }
 
+/** What the steps call for beyond the ingredients: a squeeze of lime, broth to soak something in. */
+export const alsoFor = ({ dish, pick }) => [...new Set([DISH[dish], ...Object.entries(pick).map(([slot, id]) => part(DISH[dish], slot, id))].flatMap((x) => x?.also ?? []))];
+
+const ALSO = { lime: 'a squeeze of lemon or lime', broth: 'vegetable broth for soaking', vinegar: 'a splash of vinegar', sugar: 'a pinch of sugar' };
+export const alsoText = (plate) => list(alsoFor(plate).map((id) => ALSO[id]));
+
 /** Things worth checking on a label, most often hidden egg, milk or fish. */
 export function labelChecks(plate, avoid = []) {
   return ingredientsFor(plate, avoid).filter((r) => r.check).map((r) => ({ name: r.name, text: r.check }));
@@ -120,7 +126,8 @@ export function minutesFor(plate, avoid = []) {
 /** Plain-text recipe for copying into notes or a message. */
 export function recipeText(plate, name, avoid = [], count = 1) {
   const all = batch(plate, count);
-  const rows = ingredientsFor(all, avoid).map((r) => `${r.amount} ${lower(r.name)}`);
+  const also = alsoText(plate);
+  const rows = [...ingredientsFor(all, avoid).map((r) => `${r.amount} ${lower(r.name)}`), ...(also ? [`Also: ${also}`] : [])];
   const steps = stepsFor(all, avoid).map((s, i) => `${i + 1}. ${s}`);
   const each = `${Math.round(plate.total.p)} g protein, ${Math.round(plate.total.kcal / 10) * 10} calories${count > 1 ? ' a plate' : ''}`;
   return [count > 1 ? `${name}, ${count} plates` : name, '', ...rows, '', ...steps, '', each].join('\n');

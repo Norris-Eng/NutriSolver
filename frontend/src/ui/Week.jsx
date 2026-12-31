@@ -59,7 +59,7 @@ function Undo({ last, onUndo }) {
   return <div className="toast" role="status">{text && <p>{text} <button type="button" onClick={onUndo}>{button}</button></p>}</div>;
 }
 
-const BASICS = { oil: 'cooking oil', vinegar: 'vinegar', broth: 'vegetable broth or bouillon', 'chili-powder': 'chili powder' };
+const BASICS = { oil: 'cooking oil', vinegar: 'vinegar', broth: 'vegetable broth or bouillon', 'chili-powder': 'chili powder', sugar: 'sugar' };
 
 function Shopping({ plates, week, state, act }) {
   const { have, settings } = state;

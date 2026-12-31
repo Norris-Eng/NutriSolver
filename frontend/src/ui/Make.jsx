@@ -3,7 +3,7 @@ import { fieldOf } from '../art/fields.js';
 import { PREVIEW } from '../config.js';
 import { linkTo, plateHash } from '../engine/link.js';
 import { MOST_EACH, samePlate } from '../engine/plate.js';
-import { batch, ingredientsFor, labelChecks, minutesFor, recipeText, stepsFor } from '../engine/recipe.js';
+import { alsoText, batch, ingredientsFor, labelChecks, minutesFor, recipeText, stepsFor } from '../engine/recipe.js';
 import { addToWeek, keep, made, plateOf, rate } from '../engine/session.js';
 import { isSaved } from '../engine/store.js';
 import { kcal } from '../engine/talk.js';
@@ -42,6 +42,7 @@ export default function Make({ session, act }) {
   const checks = labelChecks(plate, avoid);
   const saved = isSaved(state, plate);
   const planned = state.week?.plates.some((p) => samePlate(p, plate));
+  const also = alsoText(plate);
   const [count, setCount] = useState(cooking ?? 1);
   const all = batch(plate, count);
   return (
@@ -57,6 +58,7 @@ export default function Make({ session, act }) {
           <ul className="list">
             {ingredientsFor(all, avoid).map((r, i) => <li key={i}><b>{r.amount}</b><span>{r.name}</span>{!hideNumbers && <small>{r.grams} g</small>}</li>)}
           </ul>
+          {also && <p className="small">Also: {also}.</p>}
         </section>
         <section>
           <h2>What to do</h2>

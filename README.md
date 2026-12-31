@@ -37,7 +37,7 @@ frontend/test          checks for all of the above
 legacy/azure           the original Azure version, kept for reference
 ```
 
-**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, say how it's sold in `packs.js`, and run `node scripts/usda-snapshot.mjs` to fetch its numbers. Then add its id to the **end** of the list in `codes.js`: links store foods by their place in that list, so changing the order would break every link already sent. The same goes for new dishes and usual meals. The tests will say what's missing.
+**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, say how it's sold in `packs.js`, and run `node scripts/usda-snapshot.mjs` to fetch its numbers. If its cooking line mentions something it doesn't list, like a squeeze of lime, name that in `also`, so it reaches the recipe and the shopping list. Then add its id to the **end** of the list in `codes.js`: links store foods by their place in that list, so changing the order would break every link already sent. The same goes for new dishes and usual meals. The tests will say what's missing.
 
 **To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`.
 

@@ -29,7 +29,7 @@ export default function Kitchen({ session, act }) {
   const shopping = starter.filter((id) => !have.includes(id));
   return (
     <Page title="Your kitchen">
-      <p className="lead">Check off what you have, and suggestions lean on it. Oil, salt, dried spices, vinegar and broth are taken as given.</p>
+      <p className="lead">Check off what you have, and suggestions lean on it. Oil, vinegar, broth, sugar, salt and dried spices are taken as given.</p>
       {have.length > 0 && <Tally have={have} avoid={avoid} />}
       <Toggle on={settings.kitchenOnly} onChange={(on) => act.set((s) => setSettings(s, { kitchenOnly: on }))} note="When nothing fits, you get the closest and what’s missing.">Only suggest what I can make now</Toggle>
 

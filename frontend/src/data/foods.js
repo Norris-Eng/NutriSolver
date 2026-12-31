@@ -3,7 +3,7 @@
  * start from live in usuals.js and are only ever used as something to match.
  *
  * n      name on the row                       s, w  how it reads in a dish name, and after "with"
- * k      kitchen shelf (null = never listed)   buy   what to look for in the shop
+ * k      kitchen shelf (null = never listed)   buy   what to look for in the store
  * u, g   kitchen unit ('' when you count the food itself), and grams in one of it
  * pl     plural name, for things you count      from  shelf item(s) it is bought as, if not itself
  * q, t   amounts a person would measure, and the ordinary one
@@ -18,6 +18,7 @@
  * check  a label warning worth reading out, usually hidden egg, milk or fish
  * pan    needs its own turn in the pan       cold  goes on as it is     cut  prep, when listed cold
  * how    one line of cooking. {x} becomes "1 cup broccoli" or "2 medium potatoes", {d} the dry amount
+ * also   what that line calls for besides the food itself, for the shopping list
  */
 
 const CUP = { u: 'cup' };
@@ -58,7 +59,7 @@ export const FOODS = {
   tvp: {
     n: 'Dry soy crumbles', s: 'soy crumbles', k: 'protein', ...CUP, g: 92, q: [1 / 4, 1 / 3, 1 / 2, 2 / 3], t: 1 / 2,
     fdc: 2671857, a: ['soy'], co2: { tofu: 3.3 }, m: 10, leg: 1, buy: 'Textured vegetable protein (TVP), dry',
-    how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil.', pan: 1,
+    how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil.', also: ['broth'], pan: 1,
     check: 'If you soak them in bouillon, check the cube: some contain wheat, milk or chicken fat.',
   },
   chickn: {
@@ -239,7 +240,7 @@ export const FOODS = {
   },
   'soy-garlic': {
     n: 'Soy-garlic sauce', s: 'soy-garlic sauce', k: null, u: 'tbsp', per: 1, q: [1, 2], t: 1, m: 1,
-    parts: [['soy-sauce', 3]], tail: 'with garlic powder, a splash of vinegar and a pinch of sugar',
+    parts: [['soy-sauce', 3]], tail: 'with garlic powder, a splash of vinegar and a pinch of sugar', also: ['vinegar', 'sugar'],
   },
   'hoisin-lime': {
     n: 'Hoisin-lime sauce', s: 'hoisin-lime sauce', k: null, u: 'tbsp', per: 2, q: [2, 3, 4], t: 2, m: 2,
@@ -251,7 +252,7 @@ export const FOODS = {
   },
   'spicy-mayo': {
     n: 'Spicy mayo', s: 'spicy mayo', k: null, u: 'tbsp', per: 1.5, q: [1.5, 3], t: 1.5, m: 1,
-    parts: [['mayo-sauce', 1], ['hot-sauce', 1.5]], tail: 'and a squeeze of lime',
+    parts: [['mayo-sauce', 1], ['hot-sauce', 1.5]], tail: 'and a squeeze of lime', also: ['lime'],
   },
   buffalo: {
     n: 'Buffalo sauce', s: 'Buffalo sauce', w: 'Buffalo sauce', k: null, u: 'tbsp', per: 2, q: [2, 3], t: 2, m: 1,
@@ -267,7 +268,7 @@ export const FOODS = {
   },
   'tomato-curry': {
     n: 'Tomato curry sauce', s: 'tomato curry', k: null, u: 'cup', per: 0.5, q: [0.5, 0.75, 1], t: 0.5, m: 10,
-    parts: [['crushed-tomatoes', 8], ['curry-powder', 2], ['oil', 1]], tail: 'with salt and a pinch of sugar', cook: 'Simmer {parts} for 10 minutes.',
+    parts: [['crushed-tomatoes', 8], ['curry-powder', 2], ['oil', 1]], tail: 'with salt and a pinch of sugar', also: ['sugar'], cook: 'Simmer {parts} for 10 minutes.',
   },
   'chili-tomato': {
     n: 'Chili-spiced tomatoes', s: 'chili-spiced tomatoes', k: null, u: 'cup', per: 0.5, q: [0.5, 0.75, 1], t: 0.75, m: 15,
@@ -307,11 +308,11 @@ export const FOODS = {
   },
   'brothy': {
     n: 'Vegetable broth', s: 'broth', w: 'a garlicky broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 10,
-    parts: [['broth', 2]], cook: 'Simmer {pot} in {parts} with garlic, pepper and a bay leaf, 10 minutes.',
+    parts: [['broth', 2]], cook: 'Simmer {pot} in {parts} with garlic powder, pepper and a bay leaf, 10 minutes.',
   },
   'lemon-garlic': {
     n: 'Lemon-garlic sauce', s: 'lemon-garlic sauce', k: null, u: 'tbsp', per: 6, q: [6, 9], t: 6, m: 4,
-    parts: [['broth', 0.25], ['lime', 3], ['oil', 2]], tail: 'with garlic, salt and chili flakes', cook: 'Simmer {parts}, about 2 minutes.',
+    parts: [['broth', 0.25], ['lime', 3], ['oil', 2]], tail: 'with garlic powder, salt and chili flakes', cook: 'Simmer {parts}, about 2 minutes.',
   },
   gravy: {
     n: 'Gravy', s: 'gravy', w: 'gravy', k: null, u: 'cup', per: 0.5, q: [0.5, 0.75], t: 0.5, m: 5,
@@ -323,7 +324,7 @@ export const FOODS = {
   },
   'ginger-broth': {
     n: 'Ginger-lime broth', s: 'ginger-lime broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 8,
-    parts: [['broth', 2], ['soy-sauce', 2], ['lime', 2]], tail: 'with ginger, garlic and star anise', cook: 'Simmer {pot} in {parts}, about 6 minutes.',
+    parts: [['broth', 2], ['soy-sauce', 2], ['lime', 2]], tail: 'with ginger powder, garlic powder and star anise', cook: 'Simmer {pot} in {parts}, about 6 minutes.',
   },
   'peanut-broth': {
     n: 'Spicy peanut broth', s: 'spicy peanut broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 7,
@@ -331,7 +332,7 @@ export const FOODS = {
   },
   'tomato-brothy': {
     n: 'Tomato broth', s: 'tomato broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 12,
-    parts: [['broth', 1.5], ['crushed-tomatoes', 8]], cook: 'Simmer {pot} in {parts} with garlic and oregano, 12 minutes.',
+    parts: [['broth', 1.5], ['crushed-tomatoes', 8]], cook: 'Simmer {pot} in {parts} with garlic powder and oregano, 12 minutes.',
   },
 };
 
