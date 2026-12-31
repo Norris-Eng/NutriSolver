@@ -1,0 +1,131 @@
+import { coachHash, readHash } from './link.js';
+import { cleanPlate, joinCoach, madePlate, openedOn, rated, swappedFor, togglePlate } from './store.js';
+import { missingFrom, refit, suggest, USUAL } from './suggest.js';
+
+/**
+ * What is on screen: which usual meal, and the plates shown for it so far. Each function takes the
+ * session and returns the next one. "now" is a time in milliseconds, which doubles as the seed.
+ *
+ * state    everything remembered between visits (store.js)
+ * trails   usual id -> { plates, at }, so going back to a meal finds it as it was left
+ * turn     goes up with each new plate, but not with a swap
+ * changed  parts whose amount the last swap moved
+ */
+const FIRST = { breakfast: 'eggs-toast', lunch: 'turkey-sandwich', dinner: 'chicken-rice', snack: 'protein-bar' };
+const HALF_DAY = 12 * 60 * 60 * 1000;
+
+export const mealAt = (hour) => (hour < 4 ? 'snack' : hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour < 22 ? 'dinner' : 'snack');
+export const plateOf = (session) => session.trails[session.usual].plates[session.trails[session.usual].at];
+export const canGoBack = (session) => session.trails[session.usual].at > 0;
+
+export const contextOf = ({ usual, state }) => ({ usual, settings: state.settings, have: state.have, taste: state.taste, made: state.made });
+
+function dayOf(date) {
+  const two = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** Puts a plate at the end of this meal's trail, or in place of the current one. */
+function show(session, plate, now, { replace = false, changed = [] } = {}) {
+  const { usual } = session;
+  const trail = session.trails[usual] ?? { plates: [], at: -1 };
+  const plates = [...trail.plates.slice(0, trail.at + (replace ? 0 : 1)), plate];
+  const kept = cleanPlate({ ...plate, usual });
+  return {
+    ...session, changed,
+    turn: replace ? session.turn : session.turn + 1,
+    trails: { ...session.trails, [usual]: { plates, at: plates.length - 1 } },
+    state: { ...session.state, now: { ...kept, at: now }, seen: replace ? session.state.seen : [...session.state.seen, kept].slice(-16) },
+  };
+}
+
+const fresh = (session, now) => suggest({ ...contextOf(session), seed: now, recent: session.state.seen.slice(-12) });
+
+const isTheirs = (coach, hash) => Boolean(coach) && coachHash(coach) === hash.replace(/^#/, '');
+
+export function begin(stored, hash = '', date = new Date()) {
+  const now = date.getTime();
+  const link = readHash(hash);
+  const session = { state: openedOn(stored, dayOf(date)), meal: mealAt(date.getHours()), usual: null, trails: {}, turn: 0, changed: [], notice: null };
+
+  if (link.kind === 'broken') session.notice = 'broken';
+  // The coach's link stays in the address bar, so a reload mustn't undo later changes in Setup.
+  if (link.kind === 'coach' && !isTheirs(session.state.coach, hash)) {
+    session.state = joinCoach(session.state, link.coach);
+    session.notice = 'coach';
+  }
+
+  let plate = null;
+  const last = session.state.now;
+  if (link.kind === 'plate') {
+    session.usual = link.usual;
+    plate = refit({ dish: link.dish, pick: link.pick, held: ['boost'] }, contextOf(session));
+    if (plate) plate.held = ['boost'];
+    session.notice = plate ? 'shared' : 'blocked';
+  } else if (last && now >= last.at && now - last.at < HALF_DAY) {
+    session.usual = last.usual;
+    plate = refit(last, contextOf(session)); // someone may be halfway through cooking it
+  }
+  session.usual ??= session.state.usual[session.meal] ?? FIRST[session.meal];
+  return show(session, plate ?? fresh(session, now), now);
+}
+
+/** A change of address while the app is open. Only a new coach or plate link starts things over. */
+export function follow(session, hash, date = new Date()) {
+  const { kind } = readHash(hash);
+  return kind === 'none' || isTheirs(session.state.coach, hash) ? session : begin(session.state, hash, date);
+}
+
+export function choose(session, usual, now) {
+  const { meals } = USUAL[usual];
+  const meal = meals.includes(session.meal) ? session.meal : meals[0];
+  const next = { ...session, usual, notice: null, state: { ...session.state, usual: { ...session.state.usual, [meal]: usual } } };
+  if (!next.trails[usual]) return show(next, fresh(next, now), now);
+  const back = { ...next, turn: next.turn + 1, changed: [] };
+  return { ...back, state: { ...back.state, now: { ...cleanPlate({ ...plateOf(back), usual }), at: now } } };
+}
+
+export const another = (session, now) => show({ ...session, notice: null }, fresh(session, now), now);
+
+export function previous(session, now) {
+  const trail = session.trails[session.usual];
+  if (!trail.at) return session;
+  const next = { ...session, turn: session.turn + 1, changed: [], trails: { ...session.trails, [session.usual]: { ...trail, at: trail.at - 1 } } };
+  return { ...next, state: { ...next.state, now: { ...cleanPlate({ ...plateOf(next), usual: next.usual }), at: now } } };
+}
+
+/** option is one entry of swapsFor(): the plate as it would be with that part changed. */
+export function swap(session, slot, option, now) {
+  const before = plateOf(session);
+  if (option.id === before.pick[slot]) return session;
+  const after = { ...option.plate, held: slot === 'boost' ? ['boost'] : before.held ?? [] };
+  const changed = Object.keys(after.amounts).filter((s) => after.amounts[s] !== before.amounts[s] || after.pick[s] !== before.pick[s]);
+  const next = show(session, after, now, { replace: true, changed });
+  return { ...next, state: swappedFor(next.state, before.pick[slot], option.id) };
+}
+
+/** Opens a saved plate, measured for today's settings. Null if they now rule it out. */
+export function reopen(session, saved, now) {
+  const next = { ...session, usual: saved.usual, notice: null };
+  const plate = refit(saved, contextOf(next));
+  return plate ? show(next, { ...plate, held: saved.held }, now) : null;
+}
+
+/** Applies a change to settings, kitchen or coach, then makes the plate on screen fit it. */
+export function setUp(session, change, now) {
+  const before = plateOf(session);
+  const next = { ...session, state: change(session.state), trails: {}, notice: null };
+  const { settings, have } = next.state;
+  const kept = settings.kitchenOnly && missingFrom(before.pick, have).length ? null : refit(before, contextOf(next));
+  return show(next, kept ? { ...kept, held: before.held } : fresh(next, now), now);
+}
+
+/** Puts this device in a client's shoes. Setup can take the coach off again. */
+export const tryCoach = (session, coach, now) => ({ ...setUp(session, (s) => joinCoach(s, coach), now), notice: 'coach' });
+
+const remember = (session, state) => ({ ...session, state });
+export const keep = (session) => remember(session, togglePlate(session.state, session.usual, plateOf(session)));
+export const made = (session) => remember(session, madePlate(session.state, session.usual, plateOf(session)));
+export const rate = (session, again) => remember(session, rated(session.state, plateOf(session), again));
+export const forget = (session, saved) => remember(session, { ...session.state, saved: session.state.saved.filter((x) => x !== saved) });
+export const dismiss = (session) => ({ ...session, notice: null });
