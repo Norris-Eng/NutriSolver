@@ -2,8 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { fieldOf } from '../art/fields.js';
 import { FOODS } from '../data/foods.js';
 import { MEALS } from '../data/usuals.js';
-import { minutesFor } from '../engine/recipe.js';
+import { isAllowed } from '../engine/nutrition.js';
 import { MOST_EACH } from '../engine/plate.js';
+import { minutesFor } from '../engine/recipe.js';
 import { USUAL } from '../engine/suggest.js';
 import { addMeal, addPlate, change, cookOnce, count, measure, MOST, needsOf, remove, swapIn } from '../engine/week.js';
 import { frac, list, lower, plateLine, plateName } from '../engine/words.js';
@@ -22,6 +23,7 @@ const facts = (items) => items.filter(Boolean).map((x) => x.replaceAll(' ', '\u0
  * edit    (change, name) => {}, where change is (week, ctx, seed) => week and a name makes it undoable
  * whose   'your' or 'their', for "for your chicken and rice"
  * onCook  (index) => {}. Without it, tapping a plate opens its details
+ * saved   plates kept earlier, offered next to the list of meals
  */
 export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, saved }) {
   const { settings } = ctx;
@@ -43,6 +45,8 @@ export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, sa
     else edit((w, c, seed) => change(w, instead, c, seed, usual));
   };
 
+  // Someone may have saved a plate before deciding to leave part of it out.
+  const kept = saved.filter((x) => Object.values(x.pick).every((id) => !id || isAllowed(id, settings.avoid))).slice(0, 12);
   const groups = MEALS.map(([id, name]) => ({ id, name, at: measured.flatMap((p, i) => (p && USUAL[p.usual].meals[0] === id ? [i] : [])) })).filter((g) => g.at.length);
   return (
     <div className="plan">
@@ -75,7 +79,7 @@ export default function WeekPlates({ week, ctx, edit, whose = 'your', onCook, sa
           {shared.map((x) => <p key={x.id}><b>Cook the {lower(FOODS[x.id].s)} once.</b> {frac(x.cups)} cups cooked, from {frac(x.cups * FOODS[x.id].dryCups)} dry, covers {list(x.plates.map((name) => `the ${lower(name)}`))}. It keeps 3 to 4 days in the fridge.</p>)}
         </div>
       )}
-      <MealSheet sheet={sheet} usual={week.plates[instead]?.usual} onPick={pick} avoid={settings.avoid} saved={instead === null ? saved : []} onSaved={(x) => edit((w) => addPlate(w, x.usual, x))} />
+      <MealSheet sheet={sheet} usual={week.plates[instead]?.usual} onPick={pick} avoid={settings.avoid} saved={instead === null ? kept : []} onSaved={(x) => edit((w) => addPlate(w, x.usual, x))} />
     </div>
   );
 }

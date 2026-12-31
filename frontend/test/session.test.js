@@ -200,6 +200,14 @@ test('a week someone sends has nothing in it that this person leaves out', () =>
   assert.ok(session.state.week.passed.length > 0);
 });
 
+test('a coach who leaves something out takes it out of the week someone already had', () => {
+  const mine = begin(clean({ week: { plates: danasWeek() } }), '#week', evening);
+  assert.ok(measure(mine.state.week.plates, { ...weekContext(mine), settings: { avoid: ['soy'] } }).includes(null), 'the week needs soy in it for this to mean anything');
+  const joined = follow(mine, `#${coachHash({ name: 'Dana', protein: 35, avoid: ['soy'] })}`, evening);
+  assert.equal(joined.state.week.plates.length, 3);
+  assert.ok(measure(joined.state.week.plates, weekContext(joined)).every(Boolean));
+});
+
 test('going back to the first page keeps the plates already seen, and a new link starts over', () => {
   const dana = `#${coachHash({ name: 'Dana', protein: 35 })}`;
   const session = another(begin(clean(null), dana, evening), 5);

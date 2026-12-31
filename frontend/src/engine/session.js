@@ -55,11 +55,13 @@ const fresh = (session, now) => suggest({ ...contextOf(session), seed: now, rece
 const isNewCoach = (state, link) => link.kind === 'coach' && !(state.coach && coachHash(state.coach) === coachHash(link.coach));
 const isNewWeek = (state, link, hash) => Boolean(link.plates?.length) && !state.opened.includes(markOf(hash));
 
-/** A week that came in a link, with anything this person leaves out replaced. */
-function receive(state, link, hash) {
-  const week = mend({ ...emptyWeek(), plates: link.plates, from: link.coach?.name ?? '', link: hash.replace(/^#/, '') }, about(state));
-  return { ...state, week, opened: [...state.opened, markOf(hash)].slice(-12) };
-}
+/** Whatever someone leaves out has to leave their week too. */
+const mended = (state, seed) => (state.week ? { ...state, week: mend(state.week, about(state), seed) } : state);
+
+const receive = (state, link, hash, seed) => mended({
+  ...state, opened: [...state.opened, markOf(hash)].slice(-12),
+  week: { ...emptyWeek(), plates: link.plates, from: link.coach?.name ?? '', link: hash.replace(/^#/, '') },
+}, seed);
 
 const isWeekPage = (hash) => /^#?week$/.test(hash);
 
@@ -75,16 +77,16 @@ const firstWeek = (state, now) => ({ ...emptyWeek(), plates: plan(usualDinners(s
 export function begin(stored, hash = '', date = new Date()) {
   const now = date.getTime();
   const link = readHash(hash);
-  let session = { state: openedOn(stored, dayOf(date)), meal: mealAt(date.getHours()), usual: null, trails: {}, turn: 0, changed: [], notice: null, cooking: null, undo: null, mine: null };
+  let session = { state: mended(openedOn(stored, dayOf(date)), now), meal: mealAt(date.getHours()), usual: null, trails: {}, turn: 0, changed: [], notice: null, cooking: null, undo: null, mine: null };
 
   if (link.kind === 'broken') session.notice = 'broken';
   if (isNewCoach(session.state, link)) {
-    session.state = joinCoach(session.state, link.coach);
+    session.state = mended(joinCoach(session.state, link.coach), now);
     session.notice = 'coach';
   }
   if (isNewWeek(session.state, link, hash)) {
     const before = session.state;
-    session = { ...session, state: receive(before, link, hash), notice: session.notice ?? 'week' };
+    session = { ...session, state: receive(before, link, hash, now), notice: session.notice ?? 'week' };
     if (before.week) session = noted(session, before, 'link');
   }
   if (isWeekPage(hash) && !session.state.week) session.state = { ...session.state, week: firstWeek(session.state, now) };
@@ -155,10 +157,9 @@ export function reopen(session, saved, now) {
 /** Applies a change to settings, kitchen or coach, then makes the plate on screen fit it. */
 export function setUp(session, change, now) {
   const before = plateOf(session);
-  const next = { ...session, state: change(session.state), trails: {}, notice: null };
+  const next = { ...session, state: mended(change(session.state), now), trails: {}, notice: null };
   const { settings, have } = next.state;
   const kept = settings.kitchenOnly && missingFrom(before.pick, have).length ? null : refit(before, contextOf(next));
-  if (next.state.week) next.state = { ...next.state, week: mend(next.state.week, about(next.state), now) };
   return show(next, kept ? { ...kept, held: before.held } : fresh(next, now), now);
 }
 

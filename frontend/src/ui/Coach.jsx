@@ -60,7 +60,7 @@ export default function Coach({ session, act }) {
         {!week && <button type="button" className="quiet" onClick={start}>Plan their week</button>}
         {week && (
           <>
-            <WeekPlates week={week} ctx={ctx} edit={edit} whose="their" />
+            <WeekPlates week={week} ctx={ctx} edit={edit} whose="their" saved={session.state.saved} />
             <div className="actions">
               {plates.length > 0 && <CopyButton text={weekText(plates, rows, desk)}>Copy it as text</CopyButton>}
               <button type="button" className="quiet" onClick={() => set({ week: null })}>Send without a week</button>
