@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo } from 'react';
 import { FOODS, SHELVES, STARTER } from '../data/foods.js';
 import { isAllowed } from '../engine/nutrition.js';
+import { weekContext } from '../engine/session.js';
 import { setSettings, toggle } from '../engine/store.js';
 import { mealsFrom, worthAdding } from '../engine/suggest.js';
 import { list, lower } from '../engine/words.js';
@@ -23,13 +24,13 @@ function Tally({ have, avoid }) {
 
 export default function Kitchen({ session, act }) {
   const { have, settings } = session.state;
-  const { avoid } = settings;
+  const { avoid } = weekContext(session).settings;
   const shelf = Object.keys(FOODS).filter((id) => FOODS[id].k && isAllowed(id, avoid));
   const starter = STARTER.filter((id) => isAllowed(id, avoid));
   const shopping = starter.filter((id) => !have.includes(id));
   return (
     <Page title="Your kitchen">
-      <p className="lead">Check off what you have, and suggestions lean on it. Oil, vinegar, broth, sugar, salt and dried spices are taken as given.</p>
+      <p className="lead">Check off what you have, and suggestions lean on it. Oil, vinegar, low-sodium broth, sugar, salt and dried spices are taken as given.</p>
       {have.length > 0 && <Tally have={have} avoid={avoid} />}
       <Toggle on={settings.kitchenOnly} onChange={(on) => act.set((s) => setSettings(s, { kitchenOnly: on }))} note="When nothing fits, you get the closest and what’s missing.">Only suggest what I can make now</Toggle>
 

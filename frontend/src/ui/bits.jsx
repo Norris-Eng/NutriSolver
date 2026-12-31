@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { plateArt, VIEW } from '../art/plate.js';
-import { PREVIEW } from '../config.js';
+import { CONTACT, NAME, PREVIEW } from '../config.js';
 import { ALLERGENS } from '../data/foods.js';
+import { kindName } from '../engine/nutrition.js';
 import { toggle } from '../engine/store.js';
+import { lower } from '../engine/words.js';
 
 const ICONS = {
   swap: 'M4 8h13m0 0-4-4m4 4-4 4M20 16H7m0 0 4-4m-4 4 4 4',
@@ -63,6 +65,25 @@ export function CopyButton({ text, children, className = 'quiet', done = 'Copied
 export function ShareButton({ title, text, url, copy = 'Copy link', children }) {
   if (PREVIEW || typeof navigator === 'undefined' || !navigator.share) return url && !PREVIEW ? <CopyButton text={url} done="Link copied">{copy}</CopyButton> : null;
   return <button type="button" className="quiet" onClick={() => navigator.share({ title, text, url }).catch(() => {})}>{children}</button>;
+}
+
+/** Opens the reader's own email app with a note started. Nothing goes anywhere until they send it. */
+export function Write({ about, start = '', className, children }) {
+  const lines = start.replace(/\n/g, '\r\n');
+  return <a className={className} href={`mailto:${CONTACT}?subject=${encodeURIComponent(`${NAME}: ${about}`)}${lines && `&body=${encodeURIComponent(lines)}`}`}>{children}</a>;
+}
+
+const CHANGES = {
+  link: ['This replaced the week you had.', 'Put mine back'],
+  new: ['Here’s a new week.', 'Bring the old one back'],
+  removed: ['Removed.', 'Undo'],
+  added: ['Added to your week.', 'Undo'],
+};
+
+/** What just changed and a way to take it back. Stays in reach at the bottom of the screen until something else changes. */
+export function Undo({ last, onUndo }) {
+  const [text, button] = last?.kind ? [`No more ${lower(kindName(last.kind))}.`, 'Undo'] : CHANGES[last?.after] ?? [];
+  return <div className="toast" role="status">{text && <p>{text} <button type="button" onClick={onUndo}>{button}</button></p>}</div>;
 }
 
 /** Something with a button for fewer and a button for more. Leave one out and it's switched off. */

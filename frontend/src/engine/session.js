@@ -1,7 +1,7 @@
 import { coachHash, markOf, readHash } from './link.js';
 import { cleanPlate, samePlate } from './plate.js';
-import { clean, joinCoach, madePlate, openedOn, rated, swappedFor, togglePlate, weekUsed } from './store.js';
-import { missingFrom, refit, suggest, USUAL } from './suggest.js';
+import { clean, joinCoach, madePlate, openedOn, rated, setSettings, swappedFor, togglePlate, weekUsed } from './store.js';
+import { missingFrom, patch, refit, refitAnyway, suggest, USUAL } from './suggest.js';
 import { addPlate, emptyWeek, kitchenAfter, measure, mend, plan, usualDinners } from './week.js';
 
 /**
@@ -13,7 +13,8 @@ import { addPlate, emptyWeek, kitchenAfter, measure, mend, plan, usualDinners } 
  * turn     goes up with each new plate, but not with a swap
  * changed  parts whose amount the last swap moved
  * cooking  how many plates to make, when this one was opened from the week
- * undo     the last big change to the week: { after: what it was, was, is }, each { week, have }
+ * undo     the last change that can be taken back: { after: what it was, was, is }, each { week, have,
+ *          settings }. If the plate on screen came along, "shown" has the trails before and after
  * mine     a coach's own state, kept aside while they look at what a client sees
  */
 const FIRST = { breakfast: 'eggs-toast', lunch: 'turkey-sandwich', dinner: 'chicken-rice', snack: 'protein-bar' };
@@ -23,7 +24,14 @@ export const mealAt = (hour) => (hour < 4 ? 'snack' : hour < 11 ? 'breakfast' : 
 export const plateOf = (session) => session.trails[session.usual].plates[session.trails[session.usual].at];
 export const canGoBack = (session) => session.trails[session.usual].at > 0;
 
-const about = (state) => ({ settings: state.settings, have: state.have, taste: state.taste, made: state.made });
+const merged = new WeakMap();
+/** Settings as the engine wants them, with foods someone doesn't like next to their allergens. */
+function rulesOf(settings) {
+  if (!settings.no.length) return settings;
+  if (!merged.has(settings)) merged.set(settings, { ...settings, avoid: [...settings.avoid, ...settings.no] });
+  return merged.get(settings);
+}
+const about = (state) => ({ settings: rulesOf(state.settings), have: state.have, taste: state.taste, made: state.made });
 export const contextOf = ({ usual, state }) => ({ usual, ...about(state) });
 export const weekContext = ({ state }) => about(state);
 
@@ -65,11 +73,11 @@ const receive = (state, link, hash, seed) => mended({
 
 const isWeekPage = (hash) => /^#?week$/.test(hash);
 
-const planOf = ({ week, have }) => ({ week, have });
-/** Notes a change to the week that someone may want to take back. */
+const planOf = ({ week, have, settings }) => ({ week, have, settings });
+/** Notes a change that someone may want to take back. */
 const noted = (session, before, after) => ({ ...session, undo: { after, was: planOf(before), is: planOf(session.state) } });
 /** The change that can still be undone. Once anything else has moved, undoing it would lose that too. */
-export const lastChange = ({ undo, state }) => (undo && undo.is.week === state.week && undo.is.have === state.have ? undo : null);
+export const lastChange = ({ undo, state }) => (undo && Object.keys(undo.is).every((k) => undo.is[k] === state[k]) ? undo : null);
 
 /** A first week needs no questions: four dinners, for meals this person has picked before if any. */
 const firstWeek = (state, now) => ({ ...emptyWeek(), plates: plan(usualDinners(state), about(state), { seed: now }) });
@@ -95,12 +103,13 @@ export function begin(stored, hash = '', date = new Date()) {
   const last = session.state.now;
   if (link.kind === 'plate') {
     session.usual = link.usual;
-    plate = refit({ dish: link.dish, pick: link.pick, held: ['boost'] }, contextOf(session));
-    if (plate) plate.held = ['boost'];
+    const sent = { dish: link.dish, pick: link.pick, held: ['boost'] };
+    plate = refit(sent, contextOf(session));
     session.notice = plate ? 'shared' : 'blocked';
+    plate ??= patch(sent, contextOf(session));
   } else if (last && now >= last.at && now - last.at < HALF_DAY) {
     session.usual = last.usual;
-    plate = refit(last, contextOf(session)); // someone may be halfway through cooking it
+    plate = refitAnyway(last, contextOf(session)); // someone may be halfway through cooking it
   }
   session.usual ??= session.state.usual[session.meal] ?? FIRST[session.meal];
   const next = show(session, plate ?? fresh(session, now), now);
@@ -137,30 +146,46 @@ export function previous(session, now) {
   return { ...next, state: { ...next.state, now: { ...cleanPlate({ ...plateOf(next), usual: next.usual }), at: now } } };
 }
 
+const moved = (before, after) => Object.keys(after.amounts).filter((s) => after.amounts[s] !== before.amounts[s] || after.pick[s] !== before.pick[s]);
+
 /** option is one entry of swapsFor(): the plate as it would be with that part changed. */
 export function swap(session, slot, option, now) {
   const before = plateOf(session);
   if (option.id === before.pick[slot]) return session;
   const after = { ...option.plate, held: slot === 'boost' ? ['boost'] : before.held ?? [] };
-  const changed = Object.keys(after.amounts).filter((s) => after.amounts[s] !== before.amounts[s] || after.pick[s] !== before.pick[s]);
-  const next = show(session, after, now, { replace: true, changed });
+  const next = show(session, after, now, { replace: true, changed: moved(before, after) });
   return { ...next, state: swappedFor(next.state, before.pick[slot], option.id) };
 }
 
-/** Opens a saved plate, measured for today's settings. Null if they now rule it out. */
+/** Opens a saved plate, measured for today's settings. Null if it has an allergen they leave out. */
 export function reopen(session, saved, now) {
   const next = { ...session, usual: saved.usual, notice: null };
-  const plate = refit(saved, contextOf(next));
+  const plate = refitAnyway(saved, contextOf(next));
   return plate ? show(next, { ...plate, held: saved.held }, now) : null;
 }
 
-/** Applies a change to settings, kitchen or coach, then makes the plate on screen fit it. */
+/** Applies a change to settings, kitchen or coach, then makes the plate on screen fit it, changing as little of it as it can. */
 export function setUp(session, change, now) {
   const before = plateOf(session);
   const next = { ...session, state: mended(change(session.state), now), trails: {}, notice: null };
   const { settings, have } = next.state;
-  const kept = settings.kitchenOnly && missingFrom(before.pick, have).length ? null : refit(before, contextOf(next));
-  return show(next, kept ? { ...kept, held: before.held } : fresh(next, now), now);
+  const near = refit(before, contextOf(next)) ?? patch(before, contextOf(next));
+  const kept = near && !(settings.kitchenOnly && missingFrom(near.pick, have).length);
+  return show(next, kept ? { ...near, held: before.held } : fresh(next, now), now);
+}
+
+/**
+ * "Don't suggest tofu again." The plate on screen keeps its dish, with something else in tofu's place.
+ * Can be taken back, along with whatever it changed in the week.
+ */
+export function ruleOut(session, kind, now) {
+  const before = plateOf(session);
+  const state = mended(setSettings(session.state, { no: [...new Set([...session.state.settings.no, kind])] }), now);
+  const next = { ...session, state, trails: {}, notice: null };
+  const plate = patch(before, contextOf(next));
+  const after = plate ? show(next, plate, now, { replace: true, changed: moved(before, plate) }) : show(next, fresh(next, now), now);
+  const done = noted(after, session.state, 'ruled');
+  return { ...done, undo: { ...done.undo, kind, shown: { was: session.trails, is: after.trails, now: session.state.now } } };
 }
 
 /** The same for the week a coach is putting together for someone. */
@@ -181,7 +206,15 @@ export function editWeek(session, change, name, now) {
   return name ? noted(next, state, name) : next;
 }
 
-export const undoWeek = (session) => (lastChange(session) ? { ...session, undo: null, notice: null, state: { ...session.state, ...session.undo.was } } : session);
+/** Whether the plate on screen is still the one the last change put there. */
+export const stillShown = ({ undo, trails }) => Boolean(undo?.shown) && undo.shown.is === trails;
+
+export function takeBack(session) {
+  if (!lastChange(session)) return session;
+  const { was, shown } = session.undo;
+  const back = { ...session, undo: null, notice: null, state: { ...session.state, ...was } };
+  return stillShown(session) ? { ...back, trails: shown.was, changed: [], turn: session.turn + 1, state: { ...back.state, now: shown.now } } : back;
+}
 
 /** Same meals, different plates. What was bought and used up is taken out of the kitchen. */
 export function nextWeek(session, now) {
@@ -220,5 +253,6 @@ export const made = (session) => remember(session, madePlate(session.state, sess
 export const rate = (session, again) => remember(session, rated(session.state, plateOf(session), again));
 export const forget = (session, saved) => remember(session, { ...session.state, saved: session.state.saved.filter((x) => x !== saved) });
 export const dismiss = (session) => ({ ...session, notice: null });
+export const setNumbers = (session, numbers) => remember(session, setSettings(session.state, { numbers }));
 /** They've seen how to put this on their Home Screen, or said no. */
 export const asked = (session) => remember(session, { ...session.state, asked: true });

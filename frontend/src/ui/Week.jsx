@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { linkTo, weekHash } from '../engine/link.js';
-import { check, cook, editWeek, lastChange, nextWeek, undoWeek, weekContext } from '../engine/session.js';
+import { check, cook, editWeek, lastChange, nextWeek, ruleOut, takeBack, weekContext } from '../engine/session.js';
 import { reportText } from '../engine/talk.js';
 import { emptyWeek, listText, measure, shoppingList } from '../engine/week.js';
 import { list } from '../engine/words.js';
-import { CopyButton, Page, ShareButton } from './bits.jsx';
+import { CopyButton, Page, ShareButton, Undo } from './bits.jsx';
 import { AddCard } from './HomeScreen.jsx';
 import WeekPlates from './WeekPlates.jsx';
 
@@ -14,7 +14,8 @@ export default function Week({ session, act }) {
   const week = state.week ?? emptyWeek();
   const ctx = weekContext(session);
   const { settings, coach } = state;
-  const plates = useMemo(() => measure(week.plates, { settings }).filter(Boolean), [week.plates, settings]);
+  const rules = ctx.settings;
+  const plates = useMemo(() => measure(week.plates, { settings: rules }).filter(Boolean), [week.plates, rules]);
   const made = plates.filter((p) => p.done).length;
   const arrived = notice === 'week' || (notice === 'coach' && week.from);
   const sender = coach?.name === week.from ? coach : null;
@@ -34,7 +35,7 @@ export default function Week({ session, act }) {
         : <p className="lead">{notice === 'week' ? 'Someone sent you this week. Swap anything you like.' : 'Meals picked to share ingredients, so there’s less to buy and less to throw away. Swap anything.'}</p>}
       {(sender?.note || sender?.url) && <p className="quote">{sender.note && `“${sender.note}” `}{sender.url && <a href={sender.url} target="_blank" rel="noopener noreferrer">{sender.name}’s page</a>}</p>}
       {arrived && week.passed.length > 0 && <p className="aside" role="status">{week.passed.length === 1 ? 'One plate had something you leave out, so it’s been changed.' : `${week.passed.length} plates had something you leave out, so they’ve been changed.`}</p>}
-      <WeekPlates key={round} week={week} ctx={ctx} edit={(change, name = '') => act.go(editWeek, change, name)} onCook={start} saved={state.saved} />
+      <WeekPlates key={round} week={week} ctx={ctx} edit={(change, name = '') => act.go(editWeek, change, name)} onCook={start} onRuleOut={(kind) => act.go(ruleOut, kind)} saved={state.saved} />
       {plates.length > 0 && <Shopping plates={plates} week={week} state={state} act={act} />}
       {week.link && <AddCard session={session} act={act} ready />}
       {week.from && made > 0 && <Report week={week} plates={plates} settings={settings} />}
@@ -43,25 +44,12 @@ export default function Week({ session, act }) {
         <button type="button" className="quiet" onClick={startOver}>Start a new week</button>
         <a className="quiet" href="#kitchen">Your kitchen</a>
       </div>
-      <Undo last={lastChange(session)} onUndo={() => act.go(undoWeek)} />
+      <Undo last={lastChange(session)} onUndo={() => act.go(takeBack)} />
     </Page>
   );
 }
 
-const CHANGES = {
-  link: ['This replaced the week you had.', 'Put mine back'],
-  new: ['Here’s a new week.', 'Bring the old one back'],
-  removed: ['Removed.', 'Undo'],
-  added: ['Added to your week.', 'Undo'],
-};
-
-/** Stays in reach at the bottom of the screen until something else changes. */
-function Undo({ last, onUndo }) {
-  const [text, button] = CHANGES[last?.after] ?? [];
-  return <div className="toast" role="status">{text && <p>{text} <button type="button" onClick={onUndo}>{button}</button></p>}</div>;
-}
-
-const BASICS = { oil: 'cooking oil', vinegar: 'vinegar', broth: 'vegetable broth or bouillon', 'chili-powder': 'chili powder', sugar: 'sugar' };
+const BASICS = { oil: 'cooking oil', vinegar: 'vinegar', broth: 'low-sodium vegetable broth', 'chili-powder': 'chili powder', sugar: 'sugar' };
 
 function Shopping({ plates, week, state, act }) {
   const { have, settings } = state;

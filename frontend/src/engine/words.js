@@ -29,6 +29,16 @@ export function spoons(n, unit) {
   return measure(n, unit);
 }
 
+/** Calories to the nearest ten, which is as close as real food gets. */
+export const kcal = (n) => Math.round(n / 10) * 10;
+
+/** What a plate comes to, as far as someone wants to know: ["45 g protein", "610 calories"]. */
+export function totals({ p, c, f, kcal: k }, numbers = 'main') {
+  if (numbers === 'none') return [];
+  const each = numbers === 'all' ? [[p, 'protein'], [c, 'carbs'], [f, 'fat']] : [[p, 'protein']];
+  return [...each.map(([n, name]) => `${Math.round(n)} g ${name}`), `${kcal(k)} calories`];
+}
+
 export const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
 /** Options for a slot, with the dish's overrides laid over the food. */

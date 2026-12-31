@@ -43,6 +43,18 @@ test('USDA calories agree with their own protein, fat and carbs', () => {
   }
 });
 
+test('the other numbers are there, in the right units, and saturated fat is never more than all fat', () => {
+  // USDA has no saturated fat for these: canned beans, grape tomatoes and nutritional yeast, all nearly fat free.
+  const unknown = [321360, 2486564, 2644285, 2644286, 2644288, 2644289, 2644292];
+  for (const [id, r] of Object.entries(USDA)) {
+    for (const k of ['na', 'fe', 'ca']) assert.ok(typeof r[k] === 'number' || Number(id) === 2486564, `${id} ${r.d}: ${k}`);
+    if (unknown.includes(Number(id))) assert.ok(r.sat === null && r.f < 6, `${id} ${r.d}`);
+    else assert.ok(r.sat >= 0 && r.sat <= r.f + 0.1, `${id} ${r.d}: ${r.sat} of ${r.f}`);
+  }
+  // A few anyone can check against a label, per 100 g: sodium in milligrams, not grams.
+  assert.ok(USDA[174277].na > 5000 && USDA[2695224].na < 60 && USDA[172442].na > 3000);
+});
+
 test('foods only refer to things that exist', () => {
   const allergens = ALLERGENS.map(([id]) => id);
   const shelves = SHELVES.map(([id]) => id);

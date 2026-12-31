@@ -3,12 +3,14 @@ import { fieldOf } from '../art/fields.js';
 import { NAME, PREVIEW } from '../config.js';
 import { ALLERGENS, FOODS } from '../data/foods.js';
 import { USUALS } from '../data/usuals.js';
+import { isAllowed, kindName, kindOf } from '../engine/nutrition.js';
 import { minutesFor } from '../engine/recipe.js';
-import { another, canGoBack, choose, contextOf, dismiss, plateOf, previous, swap } from '../engine/session.js';
-import { missingFrom, totalsFor, USUAL } from '../engine/suggest.js';
-import { compareLine, kcal, proteinLine } from '../engine/talk.js';
-import { list, lower, plateLine, plateName } from '../engine/words.js';
-import { Icon, PlateArt } from './bits.jsx';
+import { another, canGoBack, choose, contextOf, dismiss, lastChange, plateOf, previous, ruleOut, setNumbers, stillShown, swap, takeBack } from '../engine/session.js';
+import { anythingFits, missingFrom, USUAL } from '../engine/suggest.js';
+import { proteinLine } from '../engine/talk.js';
+import { list, lower, plateLine, plateName, totals } from '../engine/words.js';
+import { Icon, PlateArt, Undo } from './bits.jsx';
+import Compare from './Compare.jsx';
 import { AddCard } from './HomeScreen.jsx';
 import MealSheet from './MealSheet.jsx';
 import Rows from './Rows.jsx';
@@ -16,7 +18,7 @@ import Rows from './Rows.jsx';
 export default function Home({ session, act, remembers }) {
   const { state, usual } = session;
   const plate = plateOf(session);
-  const { avoid } = state.settings;
+  const { avoid, numbers } = state.settings;
   const name = plateName(plate, avoid);
   return (
     <main className="home" data-field={fieldOf(plate.dish)}>
@@ -32,15 +34,15 @@ export default function Home({ session, act, remembers }) {
           <h2>{name}</h2>
           <p className="line">{plateLine(plate, avoid)}</p>
           <p className="fact">{proteinLine(plate, usual, state.settings)}</p>
-          <p className="meta">{!state.settings.hideNumbers && `${kcal(plate.total.kcal)} calories, `}about {minutesFor(plate, avoid)} minutes</p>
+          <p className="meta">{[...totals(plate.total, numbers).slice(1), `about ${minutesFor(plate, avoid)} minutes`].join(', ')}</p>
         </div>
       </section>
       <section className="sheet" aria-label="This plate in detail">
         <AddCard key={`add${session.turn}`} session={session} act={act} />
-        <Rows key={session.turn} plate={plate} ctx={contextOf(session)} changed={session.changed} onSwap={(slot, option) => act.go(swap, slot, option)} />
+        <Rows key={session.turn} plate={plate} ctx={contextOf(session)} changed={session.changed} onSwap={(slot, option) => act.go(swap, slot, option)} onRuleOut={(kind) => act.go(ruleOut, kind)} />
         <Needs session={session} />
         <NextUp week={state.week} avoid={avoid} />
-        {!state.settings.hideNumbers && <Compare plate={plate} usual={usual} />}
+        {numbers !== 'none' && <Compare plate={plate} usual={usual} all={numbers === 'all'} onAll={(all) => act.go(setNumbers, all ? 'all' : 'main')} />}
         <p className="foot">Every plate here is made from plants, on purpose. <a href="#about">Why, and where the numbers come from</a></p>
         <div className="bar">
           {canGoBack(session) && <button type="button" className="square" aria-label="Previous plate" onClick={() => act.go(previous)}><Icon name="undo" /></button>}
@@ -48,6 +50,7 @@ export default function Home({ session, act, remembers }) {
           <a className="first" href="#make">Make this</a>
         </div>
       </section>
+      <Undo last={stillShown(session) ? lastChange(session) : null} onUndo={() => act.go(takeBack)} />
     </main>
   );
 }
@@ -107,15 +110,18 @@ function Ask({ session, act }) {
   );
 }
 
-/** Only for people who filled in their kitchen: what this plate still needs. */
+/** Where this plate falls short of what someone asked for, if it does. */
 function Needs({ session }) {
   const { have, settings } = session.state;
+  const { avoid } = contextOf(session).settings;
   const plate = plateOf(session);
   const short = Math.round(plate.target.p - plate.total.p);
   const missing = have.length ? missingFrom(plate.pick, have).map((id) => lower(FOODS[id].list ?? FOODS[id].n)) : [];
+  const unwanted = [...new Set(Object.values(plate.pick).filter((id) => id && !isAllowed(id, avoid)).map((id) => lower(kindName(kindOf(id)))))];
   return (
     <>
-      {short > 5 && !settings.hideNumbers && <p className="aside">This one is {short} g short on protein. Swapping the main protein usually fixes it.</p>}
+      {unwanted.length > 0 && !anythingFits(contextOf(session)) && <p className="aside">Nothing for this meal leaves out everything you don’t like, so this one has {list(unwanted)}.</p>}
+      {short > 5 && settings.numbers !== 'none' && <p className="aside">This one is {short} g short on protein. Swapping the main protein usually fixes it.</p>}
       {missing.length > 0 && <p className="aside">Not in your kitchen yet: {list(missing)}.</p>}
     </>
   );
@@ -135,35 +141,5 @@ function NextUp({ week, avoid }) {
       <span className="next-text"><b>{week ? 'Your week' : 'Plan a week'}</b><span>{text}</span></span>
       <Icon name="forward" />
     </a>
-  );
-}
-
-/** Two bars per measure, each measure on its own scale, every value written out. */
-function Compare({ plate, usual }) {
-  const was = totalsFor(usual), now = plate.total;
-  const { s, of } = USUAL[usual];
-  const rows = [
-    ['Protein', now.p, was.p, (n) => `${Math.round(n)} g`],
-    ['Calories', now.kcal, was.kcal, (n) => String(kcal(n))],
-    ['Fiber', now.fib, was.fib, (n) => `${Math.round(n)} g`],
-    was.co2 !== null && ['Emissions', now.co2, was.co2, (n) => `${n.toFixed(1)} kg`],
-  ].filter(Boolean);
-  return (
-    <section className="compare">
-      <h2>Next to your {s}</h2>
-      <p>{compareLine(plate, usual)}</p>
-      <div className="key" aria-hidden="true"><span><i className="now" />This plate</span><span><i className="was" />Your {s}</span></div>
-      <div role="table" aria-label={`This plate next to your ${s}`} className="bars">
-        <div role="row" className="sr"><span role="columnheader">Measure</span><span role="columnheader">This plate</span><span role="columnheader">Your {s}</span></div>
-        {rows.map(([name, a, b, say]) => (
-          <div role="row" key={name}>
-            <span role="rowheader">{name}</span>
-            <span role="cell"><i className="now" style={{ '--share': a / Math.max(a, b) }} />{say(a)}</span>
-            <span role="cell"><i className="was" style={{ '--share': b / Math.max(a, b) }} />{say(b)}</span>
-          </div>
-        ))}
-      </div>
-      <p className="small">Counted as {of}. Emissions are rough world averages, in kg of CO₂ equivalent.</p>
-    </section>
   );
 }

@@ -1,6 +1,6 @@
 import { MEALS, USUALS } from '../data/usuals.js';
 import { plateName } from '../engine/words.js';
-import { Icon } from './bits.jsx';
+import { Icon, Write } from './bits.jsx';
 
 /** Every meal to start from, in a sheet over the page. Open it with sheet.current.showModal(). */
 export default function MealSheet({ sheet, usual, onPick, saved = [], onSaved, avoid }) {
@@ -27,7 +27,7 @@ export default function MealSheet({ sheet, usual, onPick, saved = [], onSaved, a
             </div>
           </section>
         ))}
-        <p>Don’t see yours? Pick the closest. It’s only somewhere to start: the plate you get back is always made from plants.</p>
+        <p>Don’t see yours? Pick the closest, or <Write about="a meal to add" start="I’d normally eat: ">ask for it</Write>. It’s only somewhere to start: the plate you get back is always made from plants.</p>
       </div>
     </dialog>
   );

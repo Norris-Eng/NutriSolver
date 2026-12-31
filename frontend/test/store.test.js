@@ -33,7 +33,7 @@ test('damaged or outdated storage is repaired, never fatal', () => {
     desk: { name: 'Dana\u202E', url: 'http://x.com', avoid: ['soy', 'kryptonite'], protein: 'x' }, opened: ['abc', '<b>', 4],
     now: { usual: 'nope' }, usual: { dinner: 'beef-tacos', lunch: 'nope', brunch: 'beef-tacos' }, coach: { name: 'Dana', url: 'javascript:alert(1)' }, days: ['today', '2027-01-04'], made: 1.5, swapped: [],
   });
-  assert.deepEqual(junk.settings, { protein: null, size: 'match', avoid: ['soy'], kitchenOnly: false, hideNumbers: false });
+  assert.deepEqual(junk.settings, { protein: null, size: 'match', avoid: ['soy'], no: [], kitchenOnly: false, numbers: 'main' });
   assert.deepEqual(junk.have, ['tofu-sf']);
   assert.deepEqual(junk.taste, { 'tofu-sf': 4 });
   assert.equal(junk.saved.length, 1);
@@ -48,6 +48,12 @@ test('damaged or outdated storage is repaired, never fatal', () => {
   assert.deepEqual(junk.days, ['2027-01-04']);
   for (const raw of [null, 3, 'x', [], { saved: 'x', have: 4, taste: 'y', days: {} }]) assert.ok(clean(raw).settings);
   assert.equal(cleanPlate({ usual: 'constructor', dish: 'toString', pick: {} }), null);
+});
+
+test('how many numbers to show survives, including from when it was only on or off', () => {
+  const kept = (settings) => clean({ settings }).settings.numbers;
+  assert.deepEqual([kept({}), kept({ hideNumbers: true }), kept({ hideNumbers: false }), kept({ numbers: 'all' }), kept({ numbers: 'most' }), kept({ numbers: 'all', hideNumbers: true })], ['main', 'none', 'main', 'all', 'main', 'all']);
+  assert.deepEqual(clean({ settings: { no: ['tofu', 'tofu', 'tofu-sf', 'chicken', 3, '__proto__', 'mushrooms'] } }).settings.no, ['tofu', 'mushrooms']);
 });
 
 test('making a plate keeps it, counts it, and moves it to the top', () => {
