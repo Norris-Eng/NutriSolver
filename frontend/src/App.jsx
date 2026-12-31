@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { coachHash } from './engine/link.js';
-import { begin, follow, setUp } from './engine/session.js';
+import { begin, follow, setUp, stopTrying } from './engine/session.js';
 import { clean, load, save } from './engine/store.js';
 import About from './ui/About.jsx';
 import Coach from './ui/Coach.jsx';
@@ -9,8 +9,12 @@ import Kitchen from './ui/Kitchen.jsx';
 import Make from './ui/Make.jsx';
 import Saved from './ui/Saved.jsx';
 import Setup from './ui/Setup.jsx';
+import Week from './ui/Week.jsx';
 
-const VIEWS = { make: Make, kitchen: Kitchen, plates: Saved, setup: Setup, coach: Coach, about: About };
+const VIEWS = { home: Home, make: Make, week: Week, kitchen: Kitchen, plates: Saved, setup: Setup, coach: Coach, about: About };
+
+/** A link that carries a week opens on it. Any other link opens on the first page. */
+const viewOf = ({ name }, { notice }) => (Object.hasOwn(VIEWS, name) ? name : /^(w|c-[a-z2-7]+)-/.test(name) && notice !== 'broken' ? 'week' : 'home');
 
 /** Reading window.localStorage can itself throw where storage is blocked. */
 function browserStorage() {
@@ -22,37 +26,46 @@ function browserStorage() {
 }
 
 /**
- * On the first page the address carries the coach's setup and nothing else. That way the setup comes
- * along when someone adds the app to a Home Screen, where it starts with empty storage. A shared
- * plate is taken out, or it would come back on every reload.
+ * On the first page, and on a week that came in a link, the address carries that link or the coach's
+ * setup, and nothing else. That way it all comes along when someone adds the app to a Home Screen,
+ * where it starts with empty storage. A shared plate is taken out, or it would come back on every reload.
+ *
+ * Two pages can then have the same address, so the history entry says which one it is.
  */
-function tidyAddress(coach) {
-  const want = coach ? `#${coachHash(coach)}` : '';
-  if (window.location.hash === want) return;
+function tidyAddress(view, { coach, week }) {
+  const want = week?.link ? `#${week.link}` : coach ? `#${coachHash(coach)}` : '';
+  if (window.location.hash === want && window.history.state?.view === view) return;
   try {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search + want);
+    window.history.replaceState({ view }, '', window.location.pathname + window.location.search + want);
   } catch { /* some embedded pages forbid it, and nothing depends on it there */ }
 }
 
+const placeAt = (hash) => ({ name: globalThis.history?.state?.view ?? hash.slice(1) });
+
 export default function App({ storage = browserStorage(), hash = window.location.hash }) {
   const [session, setSession] = useState(() => begin(load(storage), hash));
-  const [place, setPlace] = useState({ name: hash.slice(1) });
-  const [remembers, setRemembers] = useState(true);
+  const [place, setPlace] = useState(() => placeAt(hash));
+  const [remembers] = useState(() => save(storage, load(storage)));
   const arrived = useRef(false);
-  const { state } = session;
+  const { state, mine } = session;
+  const view = viewOf(place, session);
+  const View = VIEWS[view];
+
+  // A coach looking at what a client sees hasn't become that client, so none of it is kept.
+  useEffect(() => {
+    if (!mine) save(storage, state);
+  }, [storage, state, mine]);
 
   useEffect(() => {
-    setRemembers(save(storage, state));
-  }, [storage, state]);
-
-  useEffect(() => {
-    const onHash = () => {
+    const onMove = () => {
       const next = window.location.hash;
       setSession((s) => follow(s, next));
-      setPlace({ name: next.slice(1) });
+      setPlace(placeAt(next));
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    // Going back between two pages with the same address only fires the second of these.
+    const events = ['hashchange', 'popstate'];
+    for (const name of events) window.addEventListener(name, onMove);
+    return () => events.forEach((name) => window.removeEventListener(name, onMove));
   }, []);
 
   useEffect(() => {
@@ -61,10 +74,10 @@ export default function App({ storage = browserStorage(), hash = window.location
   }, [place]);
 
   useEffect(() => {
-    if (!VIEWS[place.name]) tidyAddress(state.coach);
-  }, [place, state.coach]);
+    if (!mine && (view === 'home' || (view === 'week' && state.week?.link))) tidyAddress(view, state);
+  }, [view, state, mine]);
 
-  // The browser's own bar takes the colour of whatever is at the top of the page.
+  // The browser's own bar takes the color of whatever is at the top of the page.
   useEffect(() => {
     const home = document.querySelector('.home');
     const color = getComputedStyle(home ?? document.body).getPropertyValue(home ? '--field' : '--paper').trim();
@@ -78,6 +91,14 @@ export default function App({ storage = browserStorage(), hash = window.location
     set: (change) => setSession((s) => setUp(s, change, Date.now())),
     reset: () => setSession(begin(clean(null))),
   };
-  const View = VIEWS[place.name] ?? Home;
-  return <View session={session} act={act} remembers={remembers} />;
+  const back = () => {
+    act.go(stopTrying);
+    window.location.assign('#coach');
+  };
+  return (
+    <>
+      {mine && <aside className="trying" aria-label="Preview">This is what your client sees. <button type="button" onClick={back}>Back to yours</button></aside>}
+      <View session={session} act={act} remembers={remembers} />
+    </>
+  );
 }

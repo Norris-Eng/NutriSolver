@@ -60,8 +60,11 @@ function appeal(id, index, { taste = {}, have = [], recent = [] }) {
   return w;
 }
 
-const FAMILY = { 'tofu-sf': 'tofu', 'tofu-xf': 'tofu', 'tofu-baked': 'tofu', tvp: 'crumble', ground: 'crumble' };
-const family = (id) => FAMILY[id] ?? id;
+const FAMILY = {
+  'tofu-sf': 'tofu', 'tofu-xf': 'tofu', 'tofu-baked': 'tofu', tvp: 'crumble', ground: 'crumble',
+  'white-rice': 'rice', 'brown-rice': 'rice', pasta: 'pasta', 'ww-pasta': 'pasta', 'lentil-pasta': 'pasta', 'chickpea-pasta': 'pasta',
+};
+export const family = (id) => FAMILY[id] ?? id;
 
 /**
  * A big jump in fiber is the classic reason a first week of beans goes badly. Until someone has
@@ -142,6 +145,12 @@ function randomPick(dish, ctx, random) {
   return pick;
 }
 
+/** The hand-picked plate for a usual meal, with the optional part left out unless it names one. */
+function openerOf(usual) {
+  const { dish, ...pick } = usual.first;
+  return { dish, pick: DISH[dish].slots.boost ? { boost: null, ...pick } : pick, hold: Boolean(pick.boost) };
+}
+
 /** Dishes to draw from and how likely each is: the usual's own list, then others for the same meal. */
 function menuFor(usual, { settings = {}, have = [], recent = [] }) {
   const avoid = settings.avoid ?? [];
@@ -176,13 +185,12 @@ export function suggest(ctx) {
 
   // The hand-picked opener comes first, unless it was just shown, something rules it out, or it
   // can't reach the protein.
-  const { dish: firstDish, ...firstPick } = usual.first;
-  const opener = DISH[firstDish].slots.boost ? { boost: null, ...firstPick } : firstPick;
-  const welcome = Object.values(opener).every((id) => !id || (isAllowed(id, avoid) && (ctx.taste?.[id] ?? 0) > -2))
-    && !(ctx.settings?.kitchenOnly && missingFrom(opener, ctx.have ?? []).length)
-    && !recent.some((r) => plateName(r, avoid) === plateName({ dish: firstDish, pick: opener }, avoid));
+  const opener = openerOf(usual);
+  const welcome = Object.values(opener.pick).every((id) => !id || (isAllowed(id, avoid) && (ctx.taste?.[id] ?? 0) > -2))
+    && !(ctx.settings?.kitchenOnly && missingFrom(opener.pick, ctx.have ?? []).length)
+    && !recent.some((r) => plateName(r, avoid) === plateName(opener, avoid));
   if (welcome) {
-    const plate = fit(firstDish, opener, ctx, { hold: Boolean(firstPick.boost) });
+    const plate = fit(opener.dish, opener.pick, ctx, { hold: opener.hold });
     if (plate.total.p >= plate.target.p - 4) return plate;
   }
 
@@ -202,6 +210,28 @@ export function suggest(ctx) {
     if (!best || plate.score < best.score) best = plate;
   }
   return best;
+}
+
+/**
+ * A spread of plates for one usual meal, for the week's planner to choose from: the hand-picked one,
+ * any it already has in mind, and some random ones. Those in ctx.recent are left out.
+ */
+export function candidates(ctx, count, extra = []) {
+  const usual = USUAL[ctx.usual];
+  const avoid = ctx.settings?.avoid ?? [];
+  const random = rng(ctx.seed ?? 1);
+  const known = new Set((ctx.recent ?? []).map((r) => plateName(r, avoid)));
+  const { dishes, reach } = menuFor(usual, { ...ctx, recent: [] });
+  const opener = openerOf(usual);
+  const picks = [{ ...opener, hold: true }, ...extra.map((p) => ({ dish: p.dish, pick: p.pick, hold: true }))].filter((x) => Object.values(x.pick).every((id) => !id || isAllowed(id, avoid)));
+  for (let i = 0; i < count; i++) {
+    const dish = weighted(dishes, reach, random);
+    const pick = randomPick(dish, ctx, random);
+    if (pick) picks.push({ dish: dish.id, pick, hold: false });
+  }
+  const plates = picks.map((x) => fit(x.dish, x.pick, ctx, { hold: x.hold }));
+  const fresh = plates.filter((p) => !known.has(plateName(p, avoid)));
+  return fresh.length ? fresh : plates;
 }
 
 /** Every alternative for one part, each already re-portioned so the plate still lands on target. */

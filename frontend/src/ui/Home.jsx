@@ -1,15 +1,16 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fieldOf } from '../art/fields.js';
 import { NAME, PREVIEW } from '../config.js';
-import { DISH } from '../data/dishes.js';
-import { FOODS } from '../data/foods.js';
-import { MEALS, USUALS } from '../data/usuals.js';
+import { ALLERGENS, FOODS } from '../data/foods.js';
+import { USUALS } from '../data/usuals.js';
 import { minutesFor } from '../engine/recipe.js';
 import { another, canGoBack, choose, contextOf, dismiss, plateOf, previous, swap } from '../engine/session.js';
-import { missingFrom, swapsFor, totalsFor, USUAL } from '../engine/suggest.js';
+import { missingFrom, totalsFor, USUAL } from '../engine/suggest.js';
 import { compareLine, kcal, proteinLine } from '../engine/talk.js';
-import { amount, label, list, lower, part, partsOf, plateLine, plateName, title } from '../engine/words.js';
+import { list, lower, plateLine, plateName } from '../engine/words.js';
 import { Icon, PlateArt } from './bits.jsx';
+import MealSheet from './MealSheet.jsx';
+import Rows from './Rows.jsx';
 
 export default function Home({ session, act, remembers }) {
   const { state, usual } = session;
@@ -21,7 +22,7 @@ export default function Home({ session, act, remembers }) {
       <section className="hero">
         <header className="top">
           <a className="mark" href="#home">{NAME}</a>
-          <nav aria-label="Pages"><a href="#kitchen">Kitchen</a><a href="#plates">Saved</a><a href="#setup">Setup</a></nav>
+          <nav aria-label="Pages"><a href="#week">Week</a><a href="#plates">Saved</a><a href="#setup">Setup</a></nav>
         </header>
         <Notice session={session} act={act} remembers={remembers} />
         <Ask session={session} act={act} />
@@ -34,8 +35,9 @@ export default function Home({ session, act, remembers }) {
         </div>
       </section>
       <section className="sheet" aria-label="This plate in detail">
-        <Rows key={session.turn} session={session} act={act} />
+        <Rows key={session.turn} plate={plate} ctx={contextOf(session)} changed={session.changed} onSwap={(slot, option) => act.go(swap, slot, option)} />
         <Needs session={session} />
+        <NextUp week={state.week} avoid={avoid} />
         {!state.settings.hideNumbers && <Compare plate={plate} usual={usual} />}
         <p className="foot">Every plate here is made from plants, on purpose. <a href="#about">Why, and where the numbers come from</a></p>
         <div className="bar">
@@ -51,7 +53,10 @@ export default function Home({ session, act, remembers }) {
 function Notice({ session, act, remembers }) {
   const { notice, state } = session;
   const texts = {
-    coach: state.coach && `Set up by ${state.coach.name}.${state.coach.protein ? ` Aiming for ${state.coach.protein} g of protein a plate.` : ''}`,
+    coach: state.coach && [
+      `Set up by ${state.coach.name}.`, state.coach.protein && `Aiming for ${state.coach.protein} g of protein a plate.`,
+      state.coach.avoid.length > 0 && `Leaving out ${list(ALLERGENS.filter(([id]) => state.coach.avoid.includes(id)).map(([, text]) => text.toLowerCase()))}.`,
+    ].filter(Boolean).join(' '),
     broken: 'That link was cut short or changed, so it couldn’t be read. Ask for it again, or carry on from here.',
     shared: 'Someone sent you this plate. Swap anything you like.',
     blocked: 'The plate you were sent has something you leave out, so here’s one without it.',
@@ -86,7 +91,6 @@ function Ask({ session, act }) {
 
   const pick = (id) => {
     if (!chips.includes(id)) setChips([id, ...chips]);
-    sheet.current?.close();
     act.go(choose, id);
   };
   return (
@@ -96,84 +100,7 @@ function Ask({ session, act }) {
         {shown.map((id) => <button key={id} type="button" aria-pressed={id === usual} onClick={() => pick(id)}>{USUAL[id].n}</button>)}
         <button type="button" className="more" onClick={() => sheet.current?.showModal()}>All {USUALS.length} meals</button>
       </div>
-      <dialog ref={sheet} aria-label="All meals" onClick={(e) => e.target === sheet.current && sheet.current.close()}>
-        <div className="all">
-          <button type="button" className="square" aria-label="Close" onClick={() => sheet.current.close()}><Icon name="close" /></button>
-          {MEALS.map(([id, text]) => (
-            <section key={id}>
-              <h2>{text}</h2>
-              <div className="pills">
-                {USUALS.filter((u) => u.meals[0] === id).map((u) => <button key={u.id} type="button" className="pill-button" aria-pressed={u.id === usual} onClick={() => pick(u.id)}>{u.n}</button>)}
-              </div>
-            </section>
-          ))}
-          <p>These are only somewhere to start. The plate you get back is always made from plants.</p>
-        </div>
-      </dialog>
-    </div>
-  );
-}
-
-/** Protein first, because that's what people scan for. Breakfast bowls and shakes keep their own order. */
-function slotsOf(dish) {
-  const slots = Object.keys(dish.slots);
-  return ['oats', 'glass'].includes(dish.art) ? slots : ['protein', ...slots.filter((s) => s !== 'protein')];
-}
-
-function Rows({ session, act }) {
-  const [open, setOpen] = useState(null);
-  const plate = plateOf(session);
-  const dish = DISH[plate.dish];
-  const parts = partsOf(plate, session.state.settings.avoid);
-  return (
-    <ul className="rows" aria-label="What’s on the plate">
-      {slotsOf(dish).map((slot) => (
-        <Row key={slot} slot={slot} part={parts[slot]} dish={dish} session={session} act={act} open={open === slot} onToggle={() => setOpen(open === slot ? null : slot)} />
-      ))}
-    </ul>
-  );
-}
-
-function Row({ slot, part: p, dish, session, act, open, onToggle }) {
-  const id = useId();
-  const plate = plateOf(session);
-  const n = plate.amounts[slot];
-  const moved = session.changed.includes(slot);
-  const fixed = slot !== 'boost' && dish.slots[slot].length < 2;
-  const text = p
-    ? <><span className="amount" data-moved={moved || undefined} key={`${p.id}${n}`}>{amount(p, n)}</span><span className="what">{title(p, n)}</span></>
-    : <><span className="amount"><Icon name="plus" size={18} /></span><span className="what faint">{label(dish, slot)}</span></>;
-  if (fixed) return <li className="row"><div className="line-item">{text}</div></li>;
-  return (
-    <li className="row" data-open={open || undefined}>
-      <button type="button" className="line-item" aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
-        {text}<span className="do">{!p ? 'Add' : open ? 'Done' : 'Swap'}</span>
-      </button>
-      {open && <Tray id={id} slot={slot} dish={dish} session={session} act={act} />}
-    </li>
-  );
-}
-
-function Tray({ id, slot, dish, session, act }) {
-  const { settings } = session.state;
-  const plate = plateOf(session);
-  const options = swapsFor(plate, slot, contextOf(session));
-  return (
-    <div className="tray" id={id} role="group" aria-label={`Options for ${label(dish, slot).toLowerCase()}`}>
-      <p>Tap one. The rest of the plate re-measures itself.</p>
-      <div className="options">
-        {options.map((o) => {
-          const p = part(dish, slot, o.id, settings.avoid);
-          const n = o.plate.amounts[slot];
-          const short = Math.round(o.plate.target.p - o.plate.total.p);
-          return (
-            <button key={o.id ?? 'none'} type="button" className="option" aria-pressed={(plate.pick[slot] ?? null) === o.id} onClick={() => act.go(swap, slot, o)}>
-              <span className="option-name">{p ? title(p, n) : 'Nothing extra'}</span>
-              <span className="option-note">{p && amount(p, n)}{!settings.hideNumbers && short > 5 && <em>{p ? ', ' : ''}{short} g short</em>}</span>
-            </button>
-          );
-        })}
-      </div>
+      <MealSheet sheet={sheet} usual={usual} onPick={pick} />
     </div>
   );
 }
@@ -189,6 +116,23 @@ function Needs({ session }) {
       {short > 5 && !settings.hideNumbers && <p className="aside">This one is {short} g short on protein. Swapping the main protein usually fixes it.</p>}
       {missing.length > 0 && <p className="aside">Not in your kitchen yet: {list(missing)}.</p>}
     </>
+  );
+}
+
+/** The way into the week: what's next in it, or what it would be. */
+function NextUp({ week, avoid }) {
+  const all = week?.plates ?? [];
+  const next = all.find((p) => !p.done);
+  const made = all.filter((p) => p.done).length;
+  const text = !week ? 'Four dinners and one shopping list'
+    : !all.length ? 'Nothing planned yet'
+      : !next ? 'All made. Time for a new one?'
+        : `Next: ${lower(plateName(next, avoid))}${made ? `. ${made} of ${all.length} made` : ''}`;
+  return (
+    <a className="next" href="#week">
+      <span className="next-text"><b>{week ? 'Your week' : 'Plan a week'}</b><span>{text}</span></span>
+      <Icon name="forward" />
+    </a>
   );
 }
 

@@ -24,5 +24,6 @@ function offline() {
 
 export default defineConfig({
   base: './', // works at any address, including a GitHub Pages project page
+  build: { license: { fileName: 'licenses.txt' } }, // React, the QR code maker and the font ask for their notices to travel with them
   plugins: [react(), offline()],
 });

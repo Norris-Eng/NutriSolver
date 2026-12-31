@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { fieldOf } from '../art/fields.js';
 import { PREVIEW } from '../config.js';
 import { linkTo, plateHash } from '../engine/link.js';
+import { MOST_EACH, samePlate } from '../engine/plate.js';
 import { batch, ingredientsFor, labelChecks, minutesFor, recipeText, stepsFor } from '../engine/recipe.js';
-import { keep, made, plateOf, rate } from '../engine/session.js';
+import { addToWeek, keep, made, plateOf, rate } from '../engine/session.js';
 import { isSaved } from '../engine/store.js';
 import { kcal } from '../engine/talk.js';
+import { MOST } from '../engine/week.js';
 import { cap, plateLine, plateName } from '../engine/words.js';
-import { CopyButton, Icon, Page, PlateArt } from './bits.jsx';
-
-const MOST = 6;
+import { CopyButton, Icon, Page, PlateArt, ShareButton, Stepper } from './bits.jsx';
 
 /** Keeps the screen on while someone is cooking, where the browser allows it. */
 function useScreenOn() {
@@ -35,26 +35,25 @@ function useScreenOn() {
 
 export default function Make({ session, act }) {
   useScreenOn();
-  const { state, usual } = session;
+  const { state, usual, cooking } = session;
   const { avoid, hideNumbers } = state.settings;
   const plate = plateOf(session);
   const name = plateName(plate, avoid);
   const checks = labelChecks(plate, avoid);
   const saved = isSaved(state, plate);
-  const [count, setCount] = useState(1);
+  const planned = state.week?.plates.some((p) => samePlate(p, plate));
+  const [count, setCount] = useState(cooking ?? 1);
   const all = batch(plate, count);
   return (
-    <Page title={name} className="make">
+    <Page title={name} className="make" {...(cooking && { back: '#week', backText: 'Back to your week' })}>
       <p className="lead">{cap(plateLine(plate, avoid))}. About {minutesFor(plate, avoid)} minutes{!hideNumbers && `, ${Math.round(plate.total.p)} g protein, ${kcal(plate.total.kcal)} calories`}.</p>
       <div className="thumb wide" data-field={fieldOf(plate.dish)}><PlateArt plate={plate} avoid={avoid} /></div>
 
       <div className="recipe">
         <section>
-          <div className="count" role="group" aria-label="How many plates to make">
+          <Stepper label="How many plates to make" less={count > 1 && (() => setCount(count - 1))} more={count < MOST_EACH && (() => setCount(count + 1))}>
             <h2 aria-live="polite">For {count === 1 ? 'one plate' : `${count} plates`}</h2>
-            <button type="button" className="step" aria-label="One plate fewer" disabled={count === 1} onClick={() => setCount(count - 1)}><Icon name="minus" /></button>
-            <button type="button" className="step" aria-label="One more plate" disabled={count === MOST} onClick={() => setCount(count + 1)}><Icon name="plus" /></button>
-          </div>
+          </Stepper>
           <ul className="list">
             {ingredientsFor(all, avoid).map((r, i) => <li key={i}><b>{r.amount}</b><span>{r.name}</span>{!hideNumbers && <small>{r.grams} g</small>}</li>)}
           </ul>
@@ -75,6 +74,8 @@ export default function Make({ session, act }) {
       <Finish key={session.turn} act={act} />
       <div className="actions">
         <button type="button" className="quiet" aria-pressed={saved} onClick={() => act.go(keep)}>{saved && <Icon name="check" size={18} />}{saved ? 'Saved' : 'Save for later'}</button>
+        {!planned && (state.week?.plates.length ?? 0) < MOST && <button type="button" className="quiet" onClick={() => act.go(addToWeek)}>Add to your week</button>}
+        {planned && !cooking && <a className="quiet" href="#week"><Icon name="check" size={18} />In your week</a>}
         <Share name={name} url={linkTo(plateHash(usual, plate))} />
         <CopyButton text={recipeText(plate, name, avoid, count)}>Copy recipe</CopyButton>
       </div>
@@ -107,6 +108,5 @@ function Finish({ act }) {
 function Share({ name, url }) {
   const [note, setNote] = useState('');
   if (PREVIEW) return <button type="button" className="quiet" onClick={() => setNote('Sharing works once the app has its own address.')}>{note || 'Share'}</button>;
-  if (!navigator.share) return <CopyButton text={url} done="Link copied">Copy link</CopyButton>;
-  return <button type="button" className="quiet" onClick={() => navigator.share({ title: name, url }).catch(() => {})}>Share</button>;
+  return <ShareButton title={name} url={url}>Share</ShareButton>;
 }

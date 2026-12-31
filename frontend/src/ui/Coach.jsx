@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { encode } from 'uqr';
 import { PREVIEW } from '../config.js';
 import { cleanUrl, coachHash, LIMITS, linkTo } from '../engine/link.js';
-import { tryCoach } from '../engine/session.js';
-import { Choice, CopyButton, Page } from './bits.jsx';
+import { editDesk, tryLink } from '../engine/session.js';
+import { weekText } from '../engine/talk.js';
+import { emptyWeek, measure, mend, plan, shoppingList, usualDinners } from '../engine/week.js';
+import { Choice, CopyButton, LeaveOut, Page } from './bits.jsx';
 import { proteins, SIZES } from './choices.js';
+import WeekPlates from './WeekPlates.jsx';
 
 /** Always dark on white, whatever the theme: phone cameras need the contrast. */
 function QR({ text }) {
@@ -15,36 +18,66 @@ function QR({ text }) {
   return <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR code for this link" shapeRendering="crispEdges"><rect width={size} height={size} fill="#fff" /><path d={path} fill="#111" /></svg>;
 }
 
-export default function Coach({ act }) {
-  const [coach, setCoach] = useState({ name: '', protein: 35, size: 'match', note: '', url: '' });
-  const set = (change) => setCoach((c) => ({ ...c, ...change }));
-  const named = coach.name.trim().length > 0;
-  const badUrl = coach.url.trim() && !cleanUrl(coach.url);
+/** The client's plates are measured to what the coach has set, on an empty kitchen. */
+const contextFor = ({ protein, size, avoid }) => ({ settings: { protein, size, avoid }, have: [], taste: {}, made: 0 });
+
+export default function Coach({ session, act }) {
+  const { desk } = session.state;
+  const { week } = desk;
+  const ctx = useMemo(() => contextFor({ protein: desk.protein, size: desk.size, avoid: desk.avoid }), [desk.protein, desk.size, desk.avoid]);
+  const plates = useMemo(() => measure(week?.plates ?? [], ctx).filter(Boolean), [week, ctx]);
+  const { rows } = useMemo(() => shoppingList(plates, { avoid: desk.avoid }), [plates, desk.avoid]);
+
+  const set = (change) => act.go(editDesk, (d) => ({ ...d, ...change }));
+  // What's left out can rule plates out, so the week is mended to match.
+  const leaveOut = (avoid) => act.go(editDesk, (d, now) => ({ ...d, avoid, week: d.week && mend(d.week, contextFor({ ...d, avoid }), now) }));
+  const edit = (change) => act.go(editDesk, (d, now) => ({ ...d, week: change(d.week ?? emptyWeek(), contextFor(d), now) }));
+  const start = () => edit((w, c, seed) => ({ ...w, plates: plan(usualDinners({}), c, { seed }) }));
+
+  const name = desk.name.trim();
+  const badUrl = desk.url.trim() && !cleanUrl(desk.url);
+  const hash = coachHash(desk, week?.plates);
   const tryIt = () => {
-    act.go(tryCoach, coach);
-    window.location.assign('#home');
+    act.go(tryLink, hash);
+    window.location.assign(plates.length ? '#week' : '#home');
   };
-  const link = linkTo(coachHash(coach));
   return (
     <Page title="For trainers and coaches" back="#setup" backText="Back to setup">
-      <p className="lead">Clients open your link and get plates that hit your protein target, under your name. No accounts on either side.</p>
+      <p className="lead">Clients open your link and get plates that hit your protein target, under your name. Add a week of meals and they get the shopping list too. No accounts on either side.</p>
       <form className="form" onSubmit={(e) => e.preventDefault()}>
-        <label>Your name, as clients know you<input value={coach.name} maxLength={LIMITS.name} autoComplete="name" onChange={(e) => set({ name: e.target.value })} /></label>
-        <Choice legend="Protein on each plate" options={proteins()} value={coach.protein} onChange={(protein) => set({ protein })} />
-        <Choice legend="Calories on each plate" options={SIZES} value={coach.size} onChange={(size) => set({ size })} />
-        <label><span>A line for them to read <small>(optional)</small></span><input value={coach.note} maxLength={LIMITS.note} placeholder="Two of these a week is a great start" onChange={(e) => set({ note: e.target.value })} /></label>
-        <label><span>Your booking or social page <small>(optional)</small></span><input value={coach.url} maxLength={LIMITS.url} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="yourname.com" aria-invalid={Boolean(badUrl)} aria-describedby="url-note" onChange={(e) => set({ url: e.target.value })} /></label>
+        <label>Your name, as clients know you<input value={desk.name} maxLength={LIMITS.name} autoComplete="name" onChange={(e) => set({ name: e.target.value })} /></label>
+        <label><span>Your booking or social page <small>(optional)</small></span><input value={desk.url} maxLength={LIMITS.url} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="yourname.com" aria-invalid={Boolean(badUrl)} aria-describedby="url-note" onChange={(e) => set({ url: e.target.value })} /></label>
         <p id="url-note" className="field-note">{badUrl ? 'That doesn’t look like a secure (https) web address, so it’s left out of the link.' : ''}</p>
+        <Choice legend="Protein on each plate" options={proteins(desk.protein)} value={desk.protein} onChange={(protein) => set({ protein })} />
+        <Choice legend="Calories on each plate" options={SIZES} value={desk.size} onChange={(size) => set({ size })} />
+        <LeaveOut avoid={desk.avoid} onChange={leaveOut} note="Added to whatever they leave out themselves. It travels in the link, without saying who it’s for." />
+        <label><span>A line for them to read <small>(optional)</small></span><input value={desk.note} maxLength={LIMITS.note} placeholder="Two of these a week is a great start" onChange={(e) => set({ note: e.target.value })} /></label>
       </form>
 
-      <section className="panel link" aria-live="polite">
-        <h2>Your link</h2>
-        {!named && <p>Add your name and it appears here.</p>}
-        {named && PREVIEW && <p>Once the app has its own address, a link and a QR code for {coach.name.trim()} appear here. Until then you can still see what a client would see.</p>}
-        {named && !PREVIEW && <><QR text={link} /><p className="url">{link}</p><CopyButton text={link} className="first" done="Link copied">Copy link</CopyButton></>}
-        {named && <button type="button" className="quiet" onClick={tryIt}>See what clients see</button>}
+      <section className="their-week">
+        <h2>A week of meals <small>(optional)</small></h2>
+        {!week && <p>Start with four dinners picked to share ingredients, then change whatever you like. Plates measure themselves to the target above.</p>}
+        {!week && <button type="button" className="quiet" onClick={start}>Plan their week</button>}
+        {week && (
+          <>
+            <WeekPlates week={week} ctx={ctx} edit={edit} whose="their" />
+            <div className="actions">
+              {plates.length > 0 && <CopyButton text={weekText(plates, rows, desk)}>Copy it as text</CopyButton>}
+              <button type="button" className="quiet" onClick={() => set({ week: null })}>Send without a week</button>
+            </div>
+          </>
+        )}
       </section>
-      <p className="small">These are meal ideas, not prescriptions, and what you’re allowed to advise depends on your certification and where you work. Anyone with the link can read what’s in it, so leave client names and health details out.</p>
+
+      <section className="panel link">
+        <h2>Your link</h2>
+        {plates.length > 0 && <p>{plates.length === 1 ? 'One meal' : `${plates.length} meals`} and a shopping list of {rows.length} things go with it.</p>}
+        {!name && <p>Add your name and it appears here.</p>}
+        {name && PREVIEW && <p>Once the app has its own address, a link and a QR code for {name} appear here. Until then you can still see what a client would see.</p>}
+        {name && !PREVIEW && <><QR text={linkTo(hash)} /><CopyButton text={linkTo(hash)} className="first" done="Link copied">Copy link</CopyButton></>}
+        {name && <button type="button" className="quiet" onClick={tryIt}>See what clients see</button>}
+      </section>
+      <p className="small">Everything above stays on this device for the next client, except what you send. These are meal ideas, not prescriptions, and what you’re allowed to advise depends on your certification and where you work. Anyone with the link can read what’s in it, so leave client names and health details out.</p>
     </Page>
   );
 }

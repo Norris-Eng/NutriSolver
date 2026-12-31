@@ -8,13 +8,13 @@ import { CopyButton, Page, Toggle } from './bits.jsx';
 
 const nameOf = (id) => FOODS[id].list ?? FOODS[id].n;
 
-/** What the shelf can make, and what to buy next. Waits its turn, so ticking a box stays instant. */
+/** What the shelf can make, and what to buy next. Waits its turn, so checking a box stays instant. */
 function Tally({ have, avoid }) {
   const later = useDeferredValue(have);
   const [count, next] = useMemo(() => [mealsFrom(later, avoid), worthAdding(later, avoid)], [later, avoid]);
   return (
     <p className="tally" aria-live="polite">
-      {count > 0 && <><b>{count}</b> different {count === 1 ? 'meal' : 'meals'} from what’s ticked.</>}
+      {count > 0 && <><b>{count}</b> different {count === 1 ? 'meal' : 'meals'} from what you have.</>}
       {count === 0 && 'Not a whole meal yet. It takes a protein, something filling, a vegetable or fruit, and a sauce.'}
       {next.length > 0 && ` Worth adding next: ${list(next.map((x) => `${lower(nameOf(x.id))} (${x.more} more)`))}.`}
     </p>
@@ -29,16 +29,16 @@ export default function Kitchen({ session, act }) {
   const shopping = starter.filter((id) => !have.includes(id));
   return (
     <Page title="Your kitchen">
-      <p className="lead">Tick what you have, and suggestions lean on it. Oil, salt, dried spices, vinegar and stock are taken as given.</p>
+      <p className="lead">Check off what you have, and suggestions lean on it. Oil, salt, dried spices, vinegar and broth are taken as given.</p>
       {have.length > 0 && <Tally have={have} avoid={avoid} />}
       <Toggle on={settings.kitchenOnly} onChange={(on) => act.set((s) => setSettings(s, { kitchenOnly: on }))} note="When nothing fits, you get the closest and what’s missing.">Only suggest what I can make now</Toggle>
 
       <section className="panel">
         <h2>Starting from an empty kitchen?</h2>
-        <p>{starter.length} things, most of them cheap and slow to go off, make {mealsFrom(starter, avoid)} different meals.</p>
+        <p>{starter.length} things, most of them cheap and long-lasting, make {mealsFrom(starter, avoid)} different meals.</p>
         <div className="actions">
           <CopyButton text={(shopping.length ? shopping : starter).map((id) => FOODS[id].buy).join('\n')} done="List copied">Copy shopping list</CopyButton>
-          {shopping.length > 0 && <button type="button" className="quiet" onClick={() => act.set((s) => ({ ...s, have: [...new Set([...s.have, ...starter])] }))}>Tick all {starter.length}</button>}
+          {shopping.length > 0 && <button type="button" className="quiet" onClick={() => act.set((s) => ({ ...s, have: [...new Set([...s.have, ...starter])] }))}>Check all {starter.length}</button>}
         </div>
       </section>
 
@@ -52,7 +52,7 @@ export default function Kitchen({ session, act }) {
           </div>
         </fieldset>
       ))}
-      {have.length > 0 && <div className="actions"><button type="button" className="quiet" onClick={() => act.set((s) => ({ ...s, have: [] }))}>Untick everything</button></div>}
+      {have.length > 0 && <div className="actions"><button type="button" className="quiet" onClick={() => act.set((s) => ({ ...s, have: [] }))}>Clear everything</button></div>}
     </Page>
   );
 }

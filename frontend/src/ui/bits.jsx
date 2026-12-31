@@ -1,9 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { plateArt, VIEW } from '../art/plate.js';
+import { PREVIEW } from '../config.js';
+import { ALLERGENS } from '../data/foods.js';
+import { toggle } from '../engine/store.js';
 
 const ICONS = {
   swap: 'M4 8h13m0 0-4-4m4 4-4 4M20 16H7m0 0 4-4m-4 4 4 4',
   back: 'M15 5l-7 7 7 7',
+  forward: 'M9 5l7 7-7 7',
   undo: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3',
   again: 'M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7',
   check: 'M5 12.5 10 17.5 19.5 7',
@@ -51,6 +55,38 @@ export function CopyButton({ text, children, className = 'quiet', done = 'Copied
         </label>
       )}
     </>
+  );
+}
+
+/** The phone's own share sheet. Without one, a link can still be copied, and text has its own Copy. */
+export function ShareButton({ title, text, url, copy = 'Copy link', children }) {
+  if (PREVIEW || typeof navigator === 'undefined' || !navigator.share) return url && !PREVIEW ? <CopyButton text={url} done="Link copied">{copy}</CopyButton> : null;
+  return <button type="button" className="quiet" onClick={() => navigator.share({ title, text, url }).catch(() => {})}>{children}</button>;
+}
+
+/** Something with a button for fewer and a button for more. Leave one out and it's switched off. */
+export function Stepper({ label, less, more, children }) {
+  return (
+    <div className="count" role="group" aria-label={label}>
+      {children}
+      <button type="button" className="step" aria-label="One plate fewer" disabled={!less} onClick={less || undefined}><Icon name="minus" /></button>
+      <button type="button" className="step" aria-label="One more plate" disabled={!more} onClick={more || undefined}><Icon name="plus" /></button>
+    </div>
+  );
+}
+
+/** What to leave off every plate. */
+export function LeaveOut({ avoid, onChange, note }) {
+  return (
+    <fieldset className="choice">
+      <legend>Leave out</legend>
+      <div className="pills">
+        {ALLERGENS.map(([id, text]) => (
+          <label key={id} className="pill"><input type="checkbox" checked={avoid.includes(id)} onChange={() => onChange(toggle(avoid, id))} /><span>{text}</span></label>
+        ))}
+      </div>
+      <p>{note}</p>
+    </fieldset>
   );
 }
 

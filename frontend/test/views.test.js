@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
 import { coachHash } from '../src/engine/link.js';
+import { plan } from '../src/engine/week.js';
 
 /** Every page drawn to text, so a crash or a stray "undefined" shows up without a browser. */
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error', configFile: false, esbuild: { jsx: 'automatic' } });
@@ -19,16 +20,20 @@ const saved = [
   { usual: 'chicken-rice', dish: 'rice-bowl', pick: { base: 'white-rice', protein: 'tofu-sf', veg: 'broccoli', sauce: 'peanut-lime', boost: null }, held: [], made: 2 },
   { usual: 'pizza', dish: 'pizza', pick: { base: 'pita', protein: 'white-beans', veg: 'mushrooms', sauce: 'marinara', boost: null }, held: [], made: 0 },
 ];
+const plates = plan(['chicken-rice', 'beef-tacos', 'eggs-toast'], { settings: { protein: 35 }, have: [] }, { seed: 4 });
+const week = { plates: plates.map((p, i) => ({ ...p, done: i === 0, again: i === 0 || null, n: i + 1 })), got: ['lime'], passed: plates.slice(1), from: 'Dana' };
+const dana = { name: 'Dana', protein: 45, size: 'big', note: 'Two a week', url: 'https://example.com' };
 const states = {
   new: null,
-  'well used': { settings: { protein: 45, size: 'big', avoid: ['peanut'], kitchenOnly: true }, have: ['tofu-xf', 'white-rice', 'broccoli', 'soy-sauce'], saved, days: ['2027-01-04'], made: 3, coach: { name: 'Dana', protein: 45, size: 'big', note: 'Two a week', url: 'https://example.com' } },
+  'well used': { settings: { protein: 45, size: 'big', avoid: ['peanut'], kitchenOnly: true }, have: ['tofu-xf', 'white-rice', 'broccoli', 'soy-sauce'], saved, days: ['2027-01-04'], made: 3, coach: dana, week, desk: { ...dana, week } },
+  'an empty week': { week: { plates: [] }, desk: { name: 'Dana', week: { plates: [] } } },
   'numbers hidden': { settings: { hideNumbers: true } },
   'nothing allowed but the basics': { settings: { avoid: ['soy', 'gluten', 'peanut', 'treenut', 'sesame'] }, saved },
 };
 
 test('every page draws in every state', () => {
   for (const [name, state] of Object.entries(states)) {
-    for (const hash of ['', '#home', '#make', '#kitchen', '#plates', '#setup', '#coach', '#about', '#nonsense']) {
+    for (const hash of ['', '#home', '#make', '#week', '#kitchen', '#plates', '#setup', '#coach', '#about', '#nonsense']) {
       const html = show(hash, state);
       assert.match(html, /<h1/, `${hash} (${name})`);
       assert.doesNotMatch(words(html), /undefined|NaN|\[object|null/, `${hash} (${name})`);
@@ -45,7 +50,20 @@ test('the first page asks one question, shows a plate and says it is made from p
 });
 
 test('hiding the numbers hides all of them', () => {
-  for (const hash of ['', '#make']) assert.doesNotMatch(words(show(hash, states['numbers hidden'])), /\d+ g\b|calorie|\bkg\b/i, hash);
+  for (const hash of ['', '#make', '#week']) assert.doesNotMatch(words(show(hash, states['numbers hidden'])), /\d+ g\b|calorie|\bkg\b/i, hash);
+});
+
+test('a coach’s week opens on the week, under their name, with one list to shop from', () => {
+  const link = `#${coachHash({ ...dana, avoid: ['peanut'] }, plates)}`;
+  const text = words(show(link, null));
+  assert.match(text, /Your week From Dana\. Swap anything you like: it stays on target\. “Two a week” Dana’s page/);
+  assert.match(text, /for your chicken and rice/);
+  assert.match(text, /\d+ things to buy Check off what you already have/);
+  assert.match(words(show('#home', { week })), /Your week Next: [a-z][^.]+\. 1 of 3 made/);
+  assert.match(words(show('#week', { week })), /Tell Dana how it went .* Hi Dana, I made 1 of 3 meals this week\. Made: .* \(would have it again\) Not yet: /);
+  assert.match(words(show('#coach', { desk: { ...dana, week } })), /for their chicken and rice .* 3 meals and a shopping list of \d+ things go with it\./);
+  // A link that was cut short says so, on the first page.
+  assert.match(words(show(link.slice(0, -5), null)), /That link was cut short/);
 });
 
 test('a coach’s name, note and link show up, and can’t carry markup or scripts', () => {
