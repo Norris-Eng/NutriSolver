@@ -100,18 +100,20 @@ export function fit(dishId, pick, ctx, { hold = false } = {}) {
   const avoid = ctx.settings?.avoid ?? [];
   const target = targetFor(ctx.usual, ctx.settings);
   const taken = new Set(Object.entries(pick).filter(([slot, id]) => id && slot !== 'boost').map(([, id]) => id));
-  const picks = [pick];
+  // The same beans can't be both the main thing and the extra.
+  const start = taken.has(pick.boost) ? { ...pick, boost: null } : pick;
+  const picks = [start];
   if (dish.slots.boost && !hold) {
     for (const id of [null, ...usable(dish, 'boost', avoid).map((o) => o.id)]) {
-      if (id !== (pick.boost ?? null)) picks.push({ ...pick, boost: id });
+      if (id !== (start.boost ?? null)) picks.push({ ...start, boost: id });
     }
   }
   let best = null;
   for (const p of picks) {
-    if (p.boost && taken.has(p.boost)) continue;
+    if (taken.has(p.boost)) continue;
     const plate = solve(dishId, p, target, avoid);
     // A small pull towards leaving the plate as it was, so a swap doesn't reshuffle the rest.
-    plate.score = plate.cost + softCost(dishId, p, ctx) + fiberCost(plate.total.fib, ctx.made) + (p === pick ? 0 : 0.6);
+    plate.score = plate.cost + softCost(dishId, p, ctx) + fiberCost(plate.total.fib, ctx.made) + (p === start ? 0 : 0.6);
     if (!best || plate.score < best.score) best = plate;
   }
   return { ...best, target };

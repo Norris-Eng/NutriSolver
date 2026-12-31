@@ -69,6 +69,13 @@ export function load(storage) {
   }
 }
 
+/** For when what's saved is the problem. Other sites at the same address keep theirs. */
+export function erase(storage) {
+  try {
+    storage.removeItem(KEY);
+  } catch { /* then there was nothing saved */ }
+}
+
 /** Returns false when the browser refuses, so the app can say that nothing will be remembered. */
 export function save(storage, state) {
   try {
