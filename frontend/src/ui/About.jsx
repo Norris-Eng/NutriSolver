@@ -1,6 +1,6 @@
 import { DISHES } from '../data/dishes.js';
 import { USUALS } from '../data/usuals.js';
-import { PREVIEW } from '../config.js';
+import { HOME_SCREEN, PREVIEW } from '../config.js';
 import { Page } from './bits.jsx';
 
 const Out = ({ to, children }) => <a href={to} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -32,7 +32,9 @@ export default function About() {
       <p>Medical advice. If you have kidney disease, diabetes, a history of disordered eating, or you’re pregnant, talk to a dietitian who knows you before changing much.</p>
 
       <h2>What it knows about you</h2>
-      <p>Nothing leaves this device. There are no accounts, ads or trackers. If someone sends you a plate or a week, it travels inside the link, and they can’t see what you do with it. On an iPhone, Safari clears a site’s data after 7 days without a visit. The Home Screen version isn’t affected, but it starts its own list, so add it early.</p>
+      <p>What you pick, save and set up stays on this device. There are no accounts, ads or trackers. If someone sends you a plate or a week, it travels inside the link, and they can’t see what you do with it.</p>
+      {!PREVIEW && <p>GitHub hosts this page and <Out to="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitors’ IP addresses</Out> for security.</p>}
+      <p>On an iPhone, {HOME_SCREEN}</p>
       {!PREVIEW && <p className="small">Built with open-source software and the Gabarito typeface. <a href="./licenses.txt">Their licenses</a></p>}
     </Page>
   );

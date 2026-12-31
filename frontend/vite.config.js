@@ -14,7 +14,7 @@ function offline() {
       config = resolved;
     },
     generateBundle(_, bundle) {
-      const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...readdirSync(config.publicDir)];
+      const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...readdirSync(config.publicDir).filter((f) => f !== 'share.png')]; // that one is for other apps, to show beside a link
       const hash = createHash('sha256').update(Object.keys(bundle).sort().join()).update(String(bundle['index.html']?.source ?? '')).digest('hex').slice(0, 10);
       const source = readFileSync(join(config.root, 'src/sw.js'), 'utf8').replace("'__VERSION__'", JSON.stringify(hash)).replace('[/* FILES */]', JSON.stringify(files));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });

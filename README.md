@@ -14,7 +14,7 @@ npm run dev
 
 `npm test` runs the checks, `npm run lint` lints, and `npm run build` writes the site to `frontend/dist`. Those files can be served from any static host, at any path.
 
-To put it on GitHub Pages: set **Settings → Pages → Source** to **GitHub Actions**, then run the **Publish to GitHub Pages** workflow from the **Actions** tab. Nothing is published until someone runs it.
+To put it on GitHub Pages: set **Settings → Pages → Source** to **GitHub Actions**, then run the **Publish to GitHub Pages** workflow from the **Actions** tab. Nothing is published until someone runs it. If the site ever moves, two things name its home: the picture's address in `frontend/index.html` and the sentence about GitHub on the About page.
 
 ## Why it works this way
 
