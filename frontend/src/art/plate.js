@@ -116,17 +116,18 @@ const share = (p, n) => Math.min(1.5, Math.max(0.62, n / p.t));
 /* ---------- layouts ---------- */
 const LAYOUTS = {
   bowl({ parts, n, d, id, dish }) {
-    const { base, protein, veg, sauce, boost } = parts;
+    const { base, protein, veg, sauce, side, boost } = parts;
     const noodles = dish === 'noodles' ? NOODLES[base.id] : null;
     const under = noodles ? noodleNest(noodles, d) : circle(200, 200, 157, COVERS[base.id].fill) + fill(base.id, disk(200, 200, 152), d);
     const small = boost && SPRINKLES[look(boost, dish)];
-    const sizes = [[protein, 1.35], [veg, 1.1], ...(boost && !small ? [[boost, 0.62]] : [])].map(([p, k]) => [p, k * share(p, n[p.slot])]);
+    const sizes = [[protein, 1.35], [veg, 1.1], ...(side ? [[side, 0.8]] : []), ...(boost && !small ? [[boost, 0.62]] : [])].map(([p, k]) => [p, k * share(p, n[p.slot])]);
     const open = noodles ? 0.55 : 0.85 * share(base, n.base);
     const turn = 360 / (open + sizes.reduce((t, [, k]) => t + k, 0));
     let from = -118;
     const wedges = sizes.map(([p, k]) => {
       const to = from + k * turn;
-      const area = { y: Math.sin((((from + to) / 2) * Math.PI) / 180), svg: fill(look(p, dish), wedge(from + 4, to - 4, 143), d) };
+      const mid = (((from + to) / 2) * Math.PI) / 180;
+      const area = { y: Math.sin(mid), svg: p.id === 'avocado' ? avocadoFan(200 + Math.cos(mid) * 90, 200 + Math.sin(mid) * 90, d, 1.3) : fill(look(p, dish), wedge(from + 4, to - 4, 143), d) };
       from = to;
       return area;
     });
@@ -177,7 +178,7 @@ const LAYOUTS = {
     const { base, protein, veg, sauce, boost } = parts;
     const broth = SAUCES[sauce.id];
     const inside = disk(200, 200, 140);
-    const starch = base.id === 'pasta' ? fill('pasta', inside, d, { n: 12 }) : NOODLES[base.id] ? noodleNest(NOODLES[base.id], d, 14, false) : COVERS[base.id] ? fill(base.id, disk(168, 176, 78), d) : base.id === 'potato' ? fill('potato', inside, d, { n: 9 }) : '';
+    const starch = base.id === 'pasta' ? fill('pasta', inside, d, { n: 12 }) : NOODLES[base.id] ? noodleNest(NOODLES[base.id], d, dish === 'ramen' ? 26 : 14, false) : COVERS[base.id] ? fill(base.id, disk(168, 176, 78), d) : base.id === 'potato' ? fill('potato', inside, d, { n: 9 }) : '';
     const inner = circle(200, 200, 157, broth) + circle(186, 186, 118, 'rgba(255,255,255,.1)') + starch
       + fill(look(veg, dish), inside, d, { n: (veg.id === 'peas-carrots' ? 34 : 14) * share(veg, n.veg) }) + fill(look(protein, dish), inside, d, { n: (protein.id === 'lentils' ? 60 : 18) * share(protein, n.protein) })
       + (boost && !SPRINKLES[boost.id] ? fill(boost.id, inside, d, { n: 16 }) : '')
@@ -230,23 +231,93 @@ const LAYOUTS = {
         + saucy + (sauce && (SPRINKLES[sauce.id] || PIECES[sauce.id]) ? put(sauce, 14) : '') + (boost && SPRINKLES[boost.id] ? put(boost, 14) : ''), s.scale);
     }).join('');
     if (boost && PIECES[boost.id]) beside.push(fill(boost.id, disk(200, 316, 48), d, { n: boost.id === 'sausage' ? 5 : 16 }));
+    if (boost?.id.endsWith('-milk') || boost?.id === 'soy-yogurt') beside.push(cup(312, 312, boost.id === 'soy-yogurt'));
     return plate(drawn + beside.join(''));
   },
 
-  burger({ parts, d }) {
-    const { protein, veg, sauce, side, boost } = parts;
-    const patty = { patty: ['#7c3f22', '#985532'], 'bean-patty': ['#4a2c28', '#6b433c'], 'tofu-sf': ['#d99a45', '#f3cf8d'], tempeh: ['#a8713a', '#d3a463'] }[protein.id];
+  burger({ parts, d, dish }) {
+    const { base, protein, veg, sauce, side, boost } = parts;
+    const patty = { patty: ['#7c3f22', '#985532'], 'bean-patty': ['#4a2c28', '#6b433c'], 'tofu-sf': ['#d99a45', '#f3cf8d'], 'tofu-xf': ['#d99a45', '#f3cf8d'], tempeh: ['#a8713a', '#d3a463'], chickn: ['#a8621f', '#d9933f'] }[protein.id];
     const sideKind = { potato: 'fries', 'sweet-potato': 'sweet-fries' }[side.id] ?? side.id;
     const green = veg.id === 'cabbage' ? '#9a62ad' : veg.id === 'mushrooms' ? '#c9a77c' : '#7fbe45';
     const stack = ellipse(0, 92, 104, 14, 'rgba(60,30,10,.2)')
       + '<path d="M-98 56H98C98 84 84 92 66 92H-66C-84 92 -98 84 -98 56Z" fill="#dc9c4e"/><path d="M-98 56H98V64H-98Z" fill="#f4d29b"/>'
-      + `<rect x="-104" y="26" width="208" height="34" rx="16" fill="${patty[0]}"/><rect x="-98" y="29" width="196" height="13" rx="6.5" fill="${patty[1]}"/>`
+      + (patty ? `<rect x="-104" y="26" width="208" height="34" rx="16" fill="${patty[0]}"/><rect x="-98" y="29" width="196" height="13" rx="6.5" fill="${patty[1]}"/>`
+        : fill(look(protein, dish), rect(-96, 26, 96, 58), d, { bounds: [-100, 24, 100, 60] }))
       + (sauce.id === 'avocado' ? '<rect x="-94" y="14" width="188" height="16" rx="8" fill="#b9d768"/>' : `<path d="M-94 18H94C96 30 84 30 78 28C70 40 58 42 52 29C30 32 6 27 -10 30C-16 46 -32 44 -36 29C-60 30 -96 32 -94 18Z" fill="${SAUCES[sauce.id]}"/>`)
       + (veg.id === 'salad' ? '<rect x="-90" y="4" width="180" height="15" rx="7" fill="#e2452f"/><rect x="-84" y="7" width="168" height="4" rx="2" fill="#f58a6f"/>' : '')
       + `<path d="M-106 -2C-98 -14 -84 -12 -76 -6C-64 -14 -50 -13 -42 -6C-30 -14 -14 -13 -6 -6C6 -14 22 -13 30 -6C42 -14 56 -13 64 -6C76 -14 98 -14 106 -2C102 12 90 10 84 5C72 14 58 13 50 6C38 14 22 13 14 6C2 14 -14 13 -22 6C-34 14 -50 13 -58 6C-70 13 -84 13 -90 6C-98 11 -104 8 -106 -2Z" fill="${green}"/>`
       + '<path d="M-100 -8C-100 -66 -52 -84 0 -84S100 -66 100 -8Z" fill="#dc9c4e"/><path d="M-84 -26C-78 -60 -40 -73 0 -74C22 -74 40 -70 54 -62C20 -66 -48 -62 -84 -26Z" fill="#efbd78"/>'
       + [[-46, -50, 20], [-14, -62, -10], [20, -56, 25], [50, -42, -20], [-68, -30, -30], [4, -38, 10], [-28, -32, 40], [38, -24, -5], [72, -22, 30]].map(([x, y, a]) => ellipse(x, y, 5.5, 3.4, '#fff1d2', a)).join('');
-    return plate(fill(sideKind, wedge(-78, 74, 134, 196, 196), d) + (boost ? fill(boost.id, disk(214, 312, 40), d, { n: 13 }) : '') + at(150, 196, -3, stack, 1.02));
+    const long = base.id === 'roll' || protein.id === 'sausage';
+    return plate(fill(sideKind, wedge(-78, 74, 134, 196, 196), d) + (boost ? fill(boost.id, disk(214, 312, 40), d, { n: 13 }) : '') + (long ? at(142, 198, -9, longRoll(parts, d, dish)) : at(150, 196, -3, stack, 1.02)));
+  },
+
+  stack({ parts, n, d }) {
+    const { protein, veg, sauce, boost } = parts;
+    const around = Math.min(5, n.base - 1), r = around > 3 ? 68 : 76;
+    const turn = d.num(0, 60);
+    const ring = Array.from({ length: around }, (_, i) => {
+      const a = ((turn + (i * 360) / around) * Math.PI) / 180;
+      return [200 + Math.cos(a) * 58, 200 + Math.sin(a) * 58];
+    }).sort((a, b) => a[1] - b[1]);
+    const cake = ([x, y]) => at(x, y, d.num(0, 360), ellipse(3, 8, r, r * 0.98, 'rgba(60,30,10,.22)') + circle(0, 0, r, '#f0c57f') + circle(0, 0, r - 6, '#c9853c')
+      + Array.from({ length: 7 }, () => ellipse(d.num(-r * 0.5, r * 0.5), d.num(-r * 0.5, r * 0.5), d.num(9, 20), d.num(6, 13), '#dca055', d.num(0, 180)).replace('/>', ' opacity=".6"/>')).join(''));
+    const dollop = protein.id === 'soy-yogurt' ? at(222, 172, 0, blob(36, 31, '#fffaf0', d) + swirl(28, '#eadfcb', 5)) : '';
+    const runny = SAUCES[sauce.id];
+    /** One run of syrup: wide where it leaves the pool, round at the end. */
+    const run = (a, l) => at(200, 200, a, `<path d="M-44 14C-22 34 -17 44 -15 ${l}A15 15 0 0 0 15 ${l}C17 44 22 34 44 14Z" fill="${runny}"/>`);
+    const top = runny ? run(d.num(15, 50), 66) + run(d.num(130, 165), 58) + run(d.num(245, 285), 69) + at(200, 200, d.num(0, 90), blob(56, 52, runny, d, 0.06)) + at(190, 184, 10, stroke('M-24 8Q-6 -18 20 -10', 'rgba(255,255,255,.4)', 5)) : '';
+    return plate(ring.map(cake).join('') + cake([200, 200]) + top + dollop + fill(veg.id, disk(200, 200, veg.id === 'blueberries' ? 60 : 72), d, { n: (veg.id === 'blueberries' ? 13 : 7) * share(veg, n.veg) })
+      + (runny ? '' : fill(sauce.id, disk(200, 200, 78), d, { n: SPRINKLES[sauce.id] ? 60 : 9 })) + (SPRINKLES[protein.id] ? fill(protein.id, disk(200, 200, 84), d, { n: 40 }) : '')
+      + (boost?.id === 'sausage' ? at(304, 276, -52, link()) : boost ? cup(312, 296) : ''));
+  },
+
+  wedges({ parts, n, d, dish }) {
+    const { base, protein, veg, sauce, side, boost } = parts;
+    const melty = side.id === 'hummus' ? SAUCES.hummus : SAUCES['vegan-cheese'];
+    const stuff = [look(protein, dish), look(veg, dish), ...(boost && PIECES[boost.id] && boost.id !== 'edamame' ? [boost.id] : [])].filter((k) => PIECES[k]);
+    /** Filling pushed out along a cut edge, from (x0, y0) to (x1, y1). */
+    const edge = (x0, y0, x1, y1, count) => stroke(`M${x0} ${y0}L${x1} ${y1}`, melty, 17) + Array.from({ length: count }, (_, i) => {
+      const t = (i + 0.5) / count;
+      const kind = stuff[i % stuff.length];
+      return at(x0 + (x1 - x0) * t + d.num(-3, 3), y0 + (y1 - y0) * t + d.num(-3, 3), 0, PIECES[kind][0](0, 0, d), kind === 'spinach' || kind === 'tofu-baked' ? 0.62 : 0.78);
+    }).join('');
+    const spots = (count, w, h, y) => Array.from({ length: count }, () => ellipse(d.num(-w, w), y + d.num(-h, h), d.num(5, 11), d.num(4, 7), '#bd8138', d.num(0, 180)).replace('/>', ' opacity=".55"/>')).join('');
+    const extra = boost && SPRINKLES[boost.id] ? fill(boost.id, disk(200, 176, 96), d, { n: 30 }) : '';
+    const beside = boost?.id === 'edamame' ? fill('edamame', disk(108, 292, 42), d, { n: 11 }) : '';
+    const dip = (x, y) => circle(x + 2, y + 7, 47, 'rgba(60,30,10,.2)') + circle(x, y, 47, '#fffdf9') + circle(x, y, 38, sauce.id === 'avocado' ? '#b7d566' : SAUCES[sauce.id])
+      + (sauce.id === 'salsa' ? fill('salsa', disk(x, y, 32), d) : at(x, y, 0, swirl(28, 'rgba(255,255,255,.35)', 5)));
+
+    if (base.id === 'bread') {
+      const half = '<path d="M-84 -78Q-92 -92 -76 -92H78Q94 -90 84 -76L-74 82Q-88 92 -88 76Z" fill="#a86a33"/><path d="M-76 -72Q-82 -82 -70 -82H62Q74 -80 66 -70L-64 60Q-76 70 -76 56Z" fill="#dda75c"/>';
+      const toast = (x, y, rot) => at(x, y, rot, '<path d="M-84 -78Q-92 -92 -76 -92H78Q94 -90 84 -76L-74 82Q-88 92 -88 76Z" fill="rgba(60,30,10,.2)" transform="translate(4 9)"/>' + edge(76, -66, -64, 74, 9) + half
+        + Array.from({ length: 5 }, (_, i) => stroke(`M${-66 + i * 24} -74L${-66 + i * 5} ${44 - i * 25}`, '#a96a2c', 6, ' opacity=".45"')).join(''));
+      return plate(toast(158, 172, -6) + toast(236, 246, 174) + extra + dip(302, 116) + beside);
+    }
+    if (base.id === 'tortilla-corn') {
+      const moon = '<path d="M-72 14A72 72 0 0 1 72 14Q0 26 -72 14Z" fill="#f1c866"/>';
+      const spread4 = { 2: [[148, 144, -24], [226, 254, -10]], 3: [[128, 142, -24], [262, 158, 16], [166, 268, -8]], 4: [[126, 134, -20], [272, 146, 16], [126, 254, -12], [262, 262, 10]] }[n.base];
+      const size = n.base > 3 ? 0.86 : 1;
+      return plate(spread4.map(([x, y, rot]) => at(x, y, rot, '<path d="M-72 14A72 72 0 0 1 72 14Z" fill="rgba(60,30,10,.2)" transform="translate(3 10)"/>' + edge(-60, 18, 60, 18, 7) + moon + spots(6, 40, 14, -22), size)).join('') + extra + dip(n.base === 2 ? 306 : 206, n.base === 2 ? 158 : 204) + beside);
+    }
+    const slices = n.base > 1 ? [-98, -49, 0, 49, 98] : [-66, 0, 66];
+    const half = n.base > 1 ? 17 : 24;
+    const [cx, cy] = [Math.sin((half * Math.PI) / 180) * 150, -Math.cos((half * Math.PI) / 180) * 150];
+    const shape = `M0 -8L${r1(-cx)} ${r1(cy)}A150 150 0 0 1 ${r1(cx)} ${r1(cy)}Z`;
+    return plate(slices.map((rot) => at(200, 262, rot, `<path d="${shape}" fill="rgba(60,30,10,.2)" transform="translate(3 9)"/>` + edge(-11, -30, -cx - 5, cy + 10, 7) + edge(11, -30, cx + 5, cy + 10, 7)
+      + `<path d="${shape}" fill="#efd096" stroke="#efd096" stroke-width="9" stroke-linejoin="round"/>` + stroke(`M${r1(-cx + 2)} ${r1(cy + 1)}A150 150 0 0 1 ${r1(cx - 2)} ${r1(cy + 1)}`, '#c98f45', 6, ' opacity=".6"') + spots(12, half * 1.05, 36, -98))).join('') + extra + dip(200, 296) + beside);
+  },
+
+  dinner({ parts, n, d, dish }) {
+    const { base, protein, veg, sauce, boost } = parts;
+    const [light, ridge] = base.id === 'potato' ? ['#f8e9bf', '#e6cf95'] : ['#f3a05a', '#dc7f36'];
+    const size = 0.86 + 0.14 * share(base, n.base);
+    const pool = SAUCES[sauce.id];
+    const mound = at(142, 164, d.num(-20, 20), ellipse(4, 9, 88 * size, 80 * size, 'rgba(60,30,10,.18)') + blob(88 * size, 80 * size, light, d, 0.07) + swirl(80 * size, ridge, 9) + blob(42, 35, pool, d, 0.1) + at(-6, -6, 0, stroke('M-18 6Q-4 -14 16 -8', 'rgba(255,255,255,.3)', 4.5)));
+    const low = (x, y) => ((x - 204) / 128) ** 2 + ((y - 284) / 50) ** 2 < 1;
+    return plate(mound + fill(look(protein, dish), disk(274, 164, 68), d) + drizzle(pool, d, { cx: 274, cy: 164, rx: 54, ry: 34, width: 7, turns: 3 }) + fill(veg.id, low, d, { n: (veg.id === 'peas-carrots' ? 58 : 26) * share(veg, n.veg) })
+      + (boost ? (SPRINKLES[boost.id] ? fill(boost.id, disk(142, 164, 74), d, { n: 40 }) : fill(boost.id, low, d, { n: 13 })) : ''));
   },
 
   tray({ parts, n, d, dish }) {
@@ -300,6 +371,10 @@ function surfaces(kind, n, d) {
     const ring = '<circle cx="2" cy="6" r="78" fill="rgba(60,30,10,.2)"/><circle r="78" fill="#b9762f"/><circle r="70" fill="#f1d8a6"/>';
     return spots.map(([x, y, rot, scale]) => ({ x, y, rot, scale, rx: 66, ry: 66, svg: ring + '<circle r="13" fill="#c98d48"/><circle r="9" fill="#f5f1e9"/>', inside: (px, py) => { const q = Math.hypot(px, py); return q < 60 && q > 14; } }));
   }
+  if (kind === 'roll') {
+    const crumb = '<rect x="-150" y="-58" width="300" height="122" rx="60" fill="rgba(60,30,10,.2)"/><rect x="-150" y="-66" width="300" height="122" rx="60" fill="#c98540"/><rect x="-140" y="-57" width="280" height="103" rx="51" fill="#f3dba8"/>';
+    return [{ x: 200, y: 204, rot: -16, scale: 1, rx: 126, ry: 50, svg: crumb + stroke('M-132 -4H132', '#ddb877', 4), inside: oval(122, 40) }];
+  }
   if (kind === 'hash-browns') {
     return [{ x: 148, y: 196, rot: -8, scale: 1, rx: 84, ry: 92, svg: blob(88, 96, COVERS[kind].fill, d, 0.06) + fill(kind, oval(80, 88), d, { bounds: LOCAL }), inside: () => false },
       { x: 268, y: 204, rot: 6, scale: 1, rx: 70, ry: 88, svg: '', inside: oval(62, 88) }];
@@ -309,6 +384,21 @@ function surfaces(kind, n, d) {
   const round = (r) => ({ rx: r * 0.86, ry: r * 0.86, svg: tortilla(r, ...face, d), inside: flat ? oval(r * 0.82, r * 0.5) : oval(r * 0.76, r * 0.76) });
   if (n <= 1) return [{ x: 200, y: 200, rot: -14, scale: 1, ...round(flat ? 142 : 122) }];
   return [{ x: 122, y: 178, rot: -12, scale: 1, ...round(86) }, { x: 280, y: 222, rot: 10, scale: 1, ...round(86) }];
+}
+
+/** A glass or a small bowl beside the plate, from above. */
+const cup = (x, y, thick = false) => circle(x + 2, y + 8, 46, 'rgba(60,30,10,.2)') + circle(x, y, 46, '#fffdf9') + circle(x, y, 38, thick ? '#fbf5e8' : '#f6ecd6') + (thick ? at(x, y, 0, swirl(28, '#e6dac3', 5)) : circle(x - 10, y - 11, 9, 'rgba(255,255,255,.75)'));
+
+/** One whole sausage. */
+const link = () => ellipse(2, 8, 62, 18, 'rgba(60,30,10,.2)') + '<rect x="-62" y="-19" width="124" height="38" rx="19" fill="#8c3a22"/><rect x="-52" y="-13" width="100" height="10" rx="5" fill="#c06a48"/>' + stroke('M-30 -14L-38 12M-4 -14L-12 12M22 -14L14 12M46 -12L40 10', '#5f2213', 4);
+
+/** A long roll from above, split and filled. */
+function longRoll({ protein, veg, sauce }, d, dish) {
+  const lying = { bounds: [-44, -120, 44, 120] };
+  const inside = oval(30, 112);
+  const loose = sauce.id === 'avocado' ? avocadoFan(0, 0, d, 0.8) : drizzle(SAUCES[sauce.id], d, { cx: 0, cy: 0, rx: 100, ry: 13, width: 6, turns: 7, rot: 90 });
+  return '<rect x="-58" y="-128" width="122" height="272" rx="60" fill="rgba(60,30,10,.2)"/><rect x="-61" y="-136" width="122" height="272" rx="60" fill="#d3924a"/><rect x="-42" y="-126" width="84" height="252" rx="42" fill="#f4d7a2"/><path d="M-50 -76Q-58 0 -50 76" fill="none" stroke="#e9b777" stroke-width="7" stroke-linecap="round"/>'
+    + fill(look(veg, dish), oval(37, 118), d, lying) + (protein.id === 'sausage' ? at(0, 0, 90, '<rect x="-122" y="-22" width="244" height="44" rx="22" fill="#8c3a22"/><rect x="-108" y="-15" width="210" height="11" rx="5.5" fill="#c06a48"/>') : fill(look(protein, dish), inside, d, lying)) + loose;
 }
 
 function noodleNest([light, dark, width], d, count = 64, floor = true) {

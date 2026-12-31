@@ -1,5 +1,6 @@
 import { DISHES } from '../data/dishes.js';
 import { USUALS } from '../data/usuals.js';
+import { PREVIEW } from '../config.js';
 import { Page } from './bits.jsx';
 
 const Out = ({ to, children }) => <a href={to} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -16,9 +17,13 @@ export default function About() {
       <p>There are {USUALS.length} everyday meals to start from and {DISHES.length} kinds of dish to answer with. For each plate it tries every sensible combination of portions and keeps the one closest to your target. That’s arithmetic done on your device. No AI is involved.</p>
       <p>Plates often come out 50 to 150 calories higher than the meal they match, because beans and tofu bring some carbs or fat along with their protein. The comparison under each plate shows it either way.</p>
 
+      <h2>How it plans a week</h2>
+      <p>It looks for plates that use the same ingredients, without straying far from the meals you picked or giving you the same dinner twice. Over 240 test weeks, four dinners planned together needed about 12 things from the store. The same four picked one at a time needed 19 or 20.</p>
+      <p>The list counts in whole packs, using typical U.S. sizes, so check yours. How long fresh things keep comes from the <Out to="https://web1.augusta.edu/student-affairs/documents/foodkeeperbrochure.pdf">Food Keeper</Out>, by the Food Marketing Institute and Cornell University.</p>
+
       <h2>Where the numbers come from</h2>
       <p>Nutrition is from the U.S. Department of Agriculture’s <Out to="https://fdc.nal.usda.gov/">FoodData Central</Out>. Real food varies: treat grams as close and calories as roughly right.</p>
-      <p>Emissions are world averages from Poore and Nemecek (2018), through <Out to="https://ourworldindata.org/environmental-impacts-of-food">Our World in Data</Out> (CC BY). Beef uses their lower, dairy-herd figure, and cooking oil is left out on both sides. Good enough to compare two plates, not to do your accounts.</p>
+      <p>Emissions are world averages from Poore and Nemecek (2018), through <Out to="https://ourworldindata.org/environmental-impacts-of-food">Our World in Data</Out> (CC BY). Beef uses their lower, dairy-herd figure, and cooking oil is left out on both sides. Good enough to compare two plates, not to do your accounts. Most plates come out well below the meal they match. The exceptions are mostly things with little meat or cheese in them to begin with, like pancakes or a PB&amp;J, where the plate brings a lot more protein.</p>
 
       <h2>If you eat this way all the time</h2>
       <p>Take vitamin B12. Plant foods don’t naturally contain it and you can’t do without it. Fortified foods or a supplement cover it, and the <Out to="https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/">National Institutes of Health</Out> explains how much. If beans are new to you, build up over a couple of weeks so your stomach can keep up.</p>
@@ -27,7 +32,8 @@ export default function About() {
       <p>Medical advice. If you have kidney disease, diabetes, a history of disordered eating, or you’re pregnant, talk to a dietitian who knows you before changing much.</p>
 
       <h2>What it knows about you</h2>
-      <p>Nothing leaves this device. There are no accounts, ads or trackers. On an iPhone, Safari clears a site’s data after 7 days without a visit. The Home Screen version isn’t affected, but it starts its own list, so add it early.</p>
+      <p>Nothing leaves this device. There are no accounts, ads or trackers. If someone sends you a plate or a week, it travels inside the link, and they can’t see what you do with it. On an iPhone, Safari clears a site’s data after 7 days without a visit. The Home Screen version isn’t affected, but it starts its own list, so add it early.</p>
+      {!PREVIEW && <p className="small">Built with open-source software and the Gabarito typeface. <a href="./licenses.txt">Their licenses</a></p>}
     </Page>
   );
 }

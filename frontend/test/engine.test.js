@@ -6,6 +6,7 @@ import { USUALS } from '../src/data/usuals.js';
 import { add, allergensOf, perUnit, resolve, zero } from '../src/engine/nutrition.js';
 import { batch, ingredientsFor, minutesFor, recipeText, stepsFor } from '../src/engine/recipe.js';
 import { fit, isPossible, mealsFrom, missingFrom, refit, swapsFor, targetFor, totalsFor, worthAdding } from '../src/engine/suggest.js';
+import { compareLine } from '../src/engine/talk.js';
 import { optionsFor, part, partsOf, plateLine, plateName } from '../src/engine/words.js';
 import { taps } from './taps.js';
 
@@ -69,9 +70,29 @@ test('an extra someone chose, or refused, stays that way through other swaps', (
   }
 });
 
+test('the extra steps aside when the same food becomes a main part', () => {
+  let twins = 0;
+  for (const dish of DISHES.filter((d) => d.slots.boost)) {
+    const first = Object.fromEntries(Object.keys(dish.slots).map((slot) => [slot, slot === 'boost' ? null : optionsFor(dish, slot)[0].id]));
+    for (const { id: boost } of optionsFor(dish, 'boost')) {
+      for (const slot of Object.keys(dish.slots)) {
+        if (slot === 'boost' || !optionsFor(dish, slot).some((o) => o.id === boost)) continue;
+        const ctx = { usual: 'chicken-rice', settings: {} };
+        const other = optionsFor(dish, slot).find((o) => o.id !== boost).id;
+        const plate = refit({ dish: dish.id, pick: { ...first, [slot]: other, boost }, held: ['boost'] }, ctx);
+        const options = swapsFor(plate, slot, ctx);
+        assert.ok(options.every((o) => o.plate.amounts[slot] > 0), `${dish.id}: ${slot} with extra ${boost}`);
+        assert.equal(options.find((o) => o.id === boost).plate.pick.boost, null);
+        twins += 1;
+      }
+    }
+  }
+  assert.ok(twins > 10);
+});
+
 test('the starter bag makes the meals it says it makes, with nothing else needed', () => {
   assert.equal(STARTER.length, 21);
-  assert.equal(mealsFrom(STARTER), 27);
+  assert.equal(mealsFrom(STARTER), 29);
   for (const usual of ['chicken-rice', 'spaghetti', 'burrito-bowl', 'eggs-toast', 'beef-tacos']) {
     for (const plate of taps(usual, 4, { have: STARTER, settings: { kitchenOnly: true } })) {
       assert.deepEqual(missingFrom(plate.pick, STARTER), [], `${usual}: ${plateName(plate)}`);
@@ -117,12 +138,18 @@ test('recipes read cleanly, name everything on the plate and add up to its numbe
   }
 });
 
-test('plates are lighter on emissions than the meals they stand in for, where both are known', () => {
-  for (const { id } of USUALS) {
-    const before = totalsFor(id).co2;
-    if (before === null) continue;
+test('plates are lighter on emissions than the meals they stand in for, unless those were nearly plants already', () => {
+  // Flour, sugar and peanut butter are light to begin with. What the plate adds there is protein.
+  const light = ['pancakes', 'muffin', 'pbj'];
+  for (const { id, plants } of USUALS) {
+    const before = totalsFor(id);
+    if (before.co2 === null) continue;
     const [plate] = taps(id, 1);
-    assert.ok(plate.total.co2 < before, `${id}: ${plate.total.co2.toFixed(2)} vs ${before.toFixed(2)}`);
+    if (light.includes(id)) {
+      assert.ok(before.co2 < 0.5 && plate.total.p > before.p * 1.5, id);
+      assert.match(compareLine(plate, id), /higher emissions/, `${id} should say so`);
+    } else assert.ok(plate.total.co2 < before.co2, `${id}: ${plate.total.co2.toFixed(2)} vs ${before.co2.toFixed(2)}`);
+    assert.equal(/already made from plants/.test(compareLine(plate, id)), Boolean(plants), id);
   }
 });
 

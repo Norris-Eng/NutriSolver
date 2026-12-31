@@ -11,6 +11,7 @@
 export const EMISSIONS = {
   beef: 33.3,
   cheese: 23.88,
+  shrimp: 26.87,
   fish: 13.63,
   pork: 12.31,
   poultry: 9.87,

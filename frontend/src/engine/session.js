@@ -1,6 +1,8 @@
-import { coachHash, readHash } from './link.js';
-import { cleanPlate, joinCoach, madePlate, openedOn, rated, swappedFor, togglePlate } from './store.js';
+import { coachHash, markOf, readHash } from './link.js';
+import { cleanPlate, samePlate } from './plate.js';
+import { clean, joinCoach, madePlate, openedOn, rated, swappedFor, togglePlate } from './store.js';
 import { missingFrom, refit, suggest, USUAL } from './suggest.js';
+import { addPlate, emptyWeek, kitchenAfter, measure, mend, plan, usualDinners } from './week.js';
 
 /**
  * What is on screen: which usual meal, and the plates shown for it so far. Each function takes the
@@ -10,6 +12,9 @@ import { missingFrom, refit, suggest, USUAL } from './suggest.js';
  * trails   usual id -> { plates, at }, so going back to a meal finds it as it was left
  * turn     goes up with each new plate, but not with a swap
  * changed  parts whose amount the last swap moved
+ * cooking  how many plates to make, when this one was opened from the week
+ * undo     the last big change to the week: { after: what it was, was, is }, each { week, have }
+ * mine     a coach's own state, kept aside while they look at what a client sees
  */
 const FIRST = { breakfast: 'eggs-toast', lunch: 'turkey-sandwich', dinner: 'chicken-rice', snack: 'protein-bar' };
 const HALF_DAY = 12 * 60 * 60 * 1000;
@@ -18,7 +23,9 @@ export const mealAt = (hour) => (hour < 4 ? 'snack' : hour < 11 ? 'breakfast' : 
 export const plateOf = (session) => session.trails[session.usual].plates[session.trails[session.usual].at];
 export const canGoBack = (session) => session.trails[session.usual].at > 0;
 
-export const contextOf = ({ usual, state }) => ({ usual, settings: state.settings, have: state.have, taste: state.taste, made: state.made });
+const about = (state) => ({ settings: state.settings, have: state.have, taste: state.taste, made: state.made });
+export const contextOf = ({ usual, state }) => ({ usual, ...about(state) });
+export const weekContext = ({ state }) => about(state);
 
 function dayOf(date) {
   const two = (n) => String(n).padStart(2, '0');
@@ -32,7 +39,7 @@ function show(session, plate, now, { replace = false, changed = [] } = {}) {
   const plates = [...trail.plates.slice(0, trail.at + (replace ? 0 : 1)), plate];
   const kept = cleanPlate({ ...plate, usual });
   return {
-    ...session, changed,
+    ...session, changed, cooking: null,
     turn: replace ? session.turn : session.turn + 1,
     trails: { ...session.trails, [usual]: { plates, at: plates.length - 1 } },
     state: { ...session.state, now: { ...kept, at: now }, seen: replace ? session.state.seen : [...session.state.seen, kept].slice(-16) },
@@ -41,19 +48,48 @@ function show(session, plate, now, { replace = false, changed = [] } = {}) {
 
 const fresh = (session, now) => suggest({ ...contextOf(session), seed: now, recent: session.state.seen.slice(-12) });
 
-const isTheirs = (coach, hash) => Boolean(coach) && coachHash(coach) === hash.replace(/^#/, '');
+/**
+ * A coach's link stays in the address bar, and a Home Screen app opens with it every time. So a link
+ * only counts as news the first time: later changes in Setup, and checks on the list, have to survive.
+ */
+const isNewCoach = (state, link) => link.kind === 'coach' && !(state.coach && coachHash(state.coach) === coachHash(link.coach));
+const isNewWeek = (state, link, hash) => Boolean(link.plates?.length) && !state.opened.includes(markOf(hash));
+
+/** Whatever someone leaves out has to leave their week too. */
+const mended = (state, seed) => (state.week ? { ...state, week: mend(state.week, about(state), seed) } : state);
+
+const receive = (state, link, hash, seed) => mended({
+  ...state, opened: [...state.opened, markOf(hash)].slice(-12),
+  week: { ...emptyWeek(), plates: link.plates, from: link.coach?.name ?? '', link: hash.replace(/^#/, '') },
+}, seed);
+
+const isWeekPage = (hash) => /^#?week$/.test(hash);
+
+const planOf = ({ week, have }) => ({ week, have });
+/** Notes a change to the week that someone may want to take back. */
+const noted = (session, before, after) => ({ ...session, undo: { after, was: planOf(before), is: planOf(session.state) } });
+/** The change that can still be undone. Once anything else has moved, undoing it would lose that too. */
+export const lastChange = ({ undo, state }) => (undo && undo.is.week === state.week && undo.is.have === state.have ? undo : null);
+
+/** A first week needs no questions: four dinners, for meals this person has picked before if any. */
+const firstWeek = (state, now) => ({ ...emptyWeek(), plates: plan(usualDinners(state), about(state), { seed: now }) });
 
 export function begin(stored, hash = '', date = new Date()) {
   const now = date.getTime();
   const link = readHash(hash);
-  const session = { state: openedOn(stored, dayOf(date)), meal: mealAt(date.getHours()), usual: null, trails: {}, turn: 0, changed: [], notice: null };
+  let session = { state: mended(openedOn(stored, dayOf(date)), now), meal: mealAt(date.getHours()), usual: null, trails: {}, turn: 0, changed: [], notice: null, cooking: null, undo: null, mine: null };
 
   if (link.kind === 'broken') session.notice = 'broken';
-  // The coach's link stays in the address bar, so a reload mustn't undo later changes in Setup.
-  if (link.kind === 'coach' && !isTheirs(session.state.coach, hash)) {
-    session.state = joinCoach(session.state, link.coach);
+  if (isNewCoach(session.state, link)) {
+    session.state = mended(joinCoach(session.state, link.coach), now);
     session.notice = 'coach';
   }
+  if (isNewWeek(session.state, link, hash)) {
+    const before = session.state;
+    session = { ...session, state: receive(before, link, hash, now), notice: session.notice ?? 'week' };
+    if (before.week) session = noted(session, before, 'link');
+  }
+  if (isWeekPage(hash) && !session.state.week) session.state = { ...session.state, week: firstWeek(session.state, now) };
 
   let plate = null;
   const last = session.state.now;
@@ -67,13 +103,20 @@ export function begin(stored, hash = '', date = new Date()) {
     plate = refit(last, contextOf(session)); // someone may be halfway through cooking it
   }
   session.usual ??= session.state.usual[session.meal] ?? FIRST[session.meal];
-  return show(session, plate ?? fresh(session, now), now);
+  const next = show(session, plate ?? fresh(session, now), now);
+  // Reloading halfway through cooking for two shouldn't halve the recipe.
+  const planned = link.kind === 'none' && plate && next.state.week?.plates.find((p) => samePlate(p, plate));
+  return planned ? { ...next, cooking: planned.n } : next;
 }
 
-/** A change of address while the app is open. Only a new coach or plate link starts things over. */
+/** A change of address while the app is open. Only a link that brings something new starts things over. */
 export function follow(session, hash, date = new Date()) {
-  const { kind } = readHash(hash);
-  return kind === 'none' || isTheirs(session.state.coach, hash) ? session : begin(session.state, hash, date);
+  const { state } = session;
+  const link = readHash(hash);
+  if (isWeekPage(hash) && !state.week) return { ...session, state: { ...state, week: firstWeek(state, date.getTime()) } };
+  if (link.kind === 'none') return session;
+  if (link.kind !== 'plate' && link.kind !== 'broken' && !isNewCoach(state, link) && !isNewWeek(state, link, hash)) return session;
+  return { ...begin(state, hash, date), mine: session.mine };
 }
 
 export function choose(session, usual, now) {
@@ -114,14 +157,61 @@ export function reopen(session, saved, now) {
 /** Applies a change to settings, kitchen or coach, then makes the plate on screen fit it. */
 export function setUp(session, change, now) {
   const before = plateOf(session);
-  const next = { ...session, state: change(session.state), trails: {}, notice: null };
+  const next = { ...session, state: mended(change(session.state), now), trails: {}, notice: null };
   const { settings, have } = next.state;
   const kept = settings.kitchenOnly && missingFrom(before.pick, have).length ? null : refit(before, contextOf(next));
   return show(next, kept ? { ...kept, held: before.held } : fresh(next, now), now);
 }
 
-/** Puts this device in a client's shoes. Setup can take the coach off again. */
-export const tryCoach = (session, coach, now) => ({ ...setUp(session, (s) => joinCoach(s, coach), now), notice: 'coach' });
+/** The same for the week a coach is putting together for someone. */
+export function editDesk(session, change, now) {
+  const { state } = session;
+  const desk = change(state.desk, now);
+  return { ...session, state: { ...state, desk } };
+}
+
+/** Shows a coach what a client sees, on a clean slate. Their own state waits in "mine", untouched. */
+export const tryLink = (session, hash, now) => ({ ...begin(clean(null), `#${hash}`, new Date(now)), mine: session.state });
+export const stopTrying = (session, now) => begin(session.mine, '', new Date(now));
+
+/** Runs one of the functions in week.js on the week. Name the change to be able to undo it. */
+export function editWeek(session, change, name, now) {
+  const { state } = session;
+  const next = { ...session, state: { ...state, week: change(state.week ?? emptyWeek(), about(state), now) } };
+  return name ? noted(next, state, name) : next;
+}
+
+export const undoWeek = (session) => (lastChange(session) ? { ...session, undo: null, notice: null, state: { ...session.state, ...session.undo.was } } : session);
+
+/** Same meals, different plates. What was bought and used up is taken out of the kitchen. */
+export function nextWeek(session, now) {
+  const { state } = session;
+  const old = state.week ?? emptyWeek();
+  const have = kitchenAfter(old, about(state));
+  const usuals = old.plates.length ? old.plates.map((p) => p.usual) : usualDinners(state);
+  const plates = plan(usuals, { ...about(state), have }, { counts: old.plates.map((p) => p.n), seed: now, passed: old.plates });
+  return noted({ ...session, notice: null, state: { ...state, have, week: { ...emptyWeek(), plates } } }, state, 'new');
+}
+
+/** Checking a row off says it's in the kitchen now. Clearing it says it isn't. */
+export function check(session, id) {
+  const { state } = session;
+  const { got } = state.week;
+  const off = got.includes(id) || state.have.includes(id);
+  const without = (list) => list.filter((x) => x !== id);
+  return { ...session, state: { ...state, have: off ? without(state.have) : [...state.have, id], week: { ...state.week, got: off ? without(got) : [...got, id] } } };
+}
+
+/** Opens one of the week's plates to cook, in the number planned. */
+export function cook(session, at, now) {
+  const planned = session.state.week.plates[at];
+  const [plate] = measure([planned], about(session.state));
+  if (!plate) return session;
+  return { ...show({ ...session, usual: planned.usual, notice: null }, { ...plate, held: ['boost'] }, now), cooking: planned.n };
+}
+
+/** Puts the plate on screen in the week. */
+export const addToWeek = (session, now) => editWeek(session, (week) => addPlate(week, session.usual, plateOf(session)), 'added', now);
 
 const remember = (session, state) => ({ ...session, state });
 export const keep = (session) => remember(session, togglePlate(session.state, session.usual, plateOf(session)));

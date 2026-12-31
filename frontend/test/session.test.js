@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { USUALS } from '../src/data/usuals.js';
-import { coachHash, plateHash } from '../src/engine/link.js';
-import { another, begin, canGoBack, choose, contextOf, follow, keep, made, mealAt, plateOf, previous, rate, reopen, setUp, swap, tryCoach } from '../src/engine/session.js';
+import { coachHash, plateHash, weekHash } from '../src/engine/link.js';
+import {
+  addToWeek, another, begin, canGoBack, check, choose, contextOf, cook, editWeek, follow, keep, lastChange, made, mealAt, nextWeek, plateOf, previous, rate, reopen,
+  setUp, stopTrying, swap, tryLink, undoWeek, weekContext,
+} from '../src/engine/session.js';
 import { clean, setSettings } from '../src/engine/store.js';
 import { swapsFor } from '../src/engine/suggest.js';
+import { measure, plan, remove, shoppingList } from '../src/engine/week.js';
 import { plateName } from '../src/engine/words.js';
 
 const evening = new Date(2027, 0, 4, 18, 30);
@@ -89,11 +93,119 @@ test('a coach’s link sets things up once, and later changes survive a reload',
   assert.equal(reloaded.state.settings.protein, 25);
 });
 
-test('a coach can see what a client would see', () => {
-  const session = tryCoach(begin(clean(null), '', evening), { name: 'Dana', protein: 40 }, 1);
-  assert.equal(session.notice, 'coach');
-  assert.equal(session.state.settings.protein, 40);
-  assert.ok(plateOf(session).total.p >= 37);
+test('a coach can see what a client would see, without touching their own plates', () => {
+  const own = setUp(begin(clean(null), '#week', evening), (s) => setSettings(s, { avoid: ['soy'] }), 1);
+  const trying = tryLink(own, coachHash({ name: 'Dana', protein: 40 }, danasWeek()), evening.getTime());
+  assert.equal(trying.notice, 'coach');
+  assert.equal(trying.state.settings.protein, 40);
+  assert.deepEqual(trying.state.settings.avoid, []);
+  assert.equal(trying.state.week.from, 'Dana');
+  assert.ok(plateOf(trying).total.p >= 37);
+  assert.deepEqual(another(trying, 5).mine, own.state);
+  assert.deepEqual(stopTrying(another(trying, 5), evening.getTime()).state.week, own.state.week);
+});
+
+const danasWeek = () => plan(['chicken-rice', 'beef-tacos', 'spaghetti'], { settings: { protein: 35 }, have: [] }, { seed: 4 });
+
+test('the week page starts with four dinners, and stays as it was left', () => {
+  const session = begin(clean(null), '#week', evening);
+  assert.equal(session.state.week.plates.length, 4);
+  assert.equal(begin(clean(null), '', evening).state.week, null);
+  const came = follow(begin(clean(null), '', evening), '#week', evening);
+  assert.equal(came.state.week.plates.length, 4);
+  assert.equal(follow(came, '#week', at(1)), came);
+  assert.deepEqual(begin(roundTrip(session), '#week', at(30)).state.week, session.state.week);
+  // It starts from what this person has been eating.
+  const mine = choose(begin(clean(null), '', evening), 'enchiladas', 5);
+  assert.equal(follow(mine, '#week', evening).state.week.plates.filter((p) => p.usual === 'enchiladas').length, 1);
+});
+
+test('checking things off the list fills the kitchen, and the next week starts from what is left', () => {
+  let session = begin(clean(null), '#week', evening);
+  const rows = (s) => shoppingList(measure(s.state.week.plates, weekContext(s)), { have: s.state.have, got: s.state.week.got }).rows;
+  const all = rows(session);
+  for (const r of all) session = check(session, r.id);
+  assert.ok(rows(session).every((r) => r.got && !r.home));
+  assert.equal(session.state.have.length, all.length);
+  session = check(session, all[0].id);
+  assert.equal(session.state.have.includes(all[0].id), false);
+
+  const next = nextWeek(session, 7);
+  assert.ok(next.state.have.length > 0 && next.state.have.length < all.length);
+  assert.ok(rows(next).some((r) => r.home), 'nothing carried over');
+  assert.deepEqual(next.state.week.plates.map((p) => p.usual).sort(), session.state.week.plates.map((p) => p.usual).sort());
+  const names = (s) => s.state.week.plates.map((p) => plateName(p));
+  assert.deepEqual(names(next).filter((n) => names(session).includes(n)), []);
+  assert.deepEqual([undoWeek(next).state.week, undoWeek(next).state.have], [session.state.week, session.state.have]);
+});
+
+test('cooking from the week marks the plate, and remembers how many and whether to have it again', () => {
+  let session = begin(clean(null), '#week', evening);
+  const planned = session.state.week.plates[2];
+  session = cook(session, 2, 9);
+  assert.equal(session.cooking, 2);
+  assert.deepEqual(plateOf(session).pick, planned.pick);
+  session = rate(made(session), false);
+  assert.deepEqual(session.state.week.plates.map((p) => [p.done, p.again]), [[false, null], [false, null], [true, false], [false, null]]);
+  assert.equal(another(session, 10).cooking, null);
+  const more = addToWeek(session, 11);
+  assert.equal(more.state.week.plates.length, 5);
+  assert.equal(undoWeek(editWeek(more, (w) => remove(w, 0), 'removed', 12)).state.week.plates.length, 5);
+});
+
+test('undo lasts until something else changes, so it can never take that with it', () => {
+  const session = editWeek(begin(clean(null), '#week', evening), (w) => remove(w, 0), 'removed', 2);
+  assert.equal(lastChange(session).after, 'removed');
+  assert.equal(lastChange(another(session, 3)).after, 'removed'); // a new plate has nothing to do with the week
+  assert.equal(undoWeek(session).state.week.plates.length, 4);
+  for (const later of [check(session, 'lime'), made(cook(session, 0, 3)), setUp(session, (s) => ({ ...s, have: ['tofu-xf'] }), 4)]) {
+    assert.equal(lastChange(later), null);
+    assert.equal(undoWeek(later), later);
+  }
+});
+
+test('reloading halfway through cooking for two still cooks for two', () => {
+  const session = cook(begin(clean(null), '#week', evening), 1, evening.getTime());
+  const later = begin(roundTrip(session), '#make', at(0.2));
+  assert.deepEqual(plateOf(later).pick, plateOf(session).pick);
+  assert.equal(later.cooking, 2);
+  assert.equal(begin(roundTrip(another(session, evening.getTime())), '#make', at(0.2)).cooking, null);
+});
+
+test('a week from a coach opens once, on the week page, and survives a Home Screen relaunch', () => {
+  const hash = `#${coachHash({ name: 'Dana', protein: 35, avoid: ['peanut'] }, danasWeek())}`;
+  let session = begin(clean(null), hash, evening);
+  assert.equal(session.state.week.from, 'Dana');
+  assert.equal(session.state.week.plates.length, 3);
+  assert.deepEqual(session.state.settings.avoid, ['peanut']);
+  session = check(editWeek(session, (w) => remove(w, 0), '', 1), 'lime');
+  const again = begin(roundTrip(session), hash, at(20));
+  assert.deepEqual(again.state.week, session.state.week);
+  assert.equal(again.notice, null);
+  assert.equal(follow(again, hash, at(21)), again);
+  // Their next week is new, though they aren't.
+  const second = follow(again, `#${coachHash({ name: 'Dana', protein: 35, avoid: ['peanut'] }, danasWeek().slice(1))}`, at(100));
+  assert.equal(second.state.week.plates.length, 2);
+  assert.equal(second.notice, 'week');
+  assert.deepEqual(undoWeek(second).state.week, session.state.week);
+});
+
+test('a week someone sends has nothing in it that this person leaves out', () => {
+  const sent = danasWeek();
+  const session = begin(clean({ settings: { avoid: ['soy', 'gluten'] } }), `#${weekHash(sent)}`, evening);
+  assert.equal(session.notice, 'week');
+  assert.equal(session.state.week.from, '');
+  assert.deepEqual(session.state.week.plates.map((p) => p.usual), sent.map((p) => p.usual));
+  assert.ok(measure(session.state.week.plates, weekContext(session)).every(Boolean));
+  assert.ok(session.state.week.passed.length > 0);
+});
+
+test('a coach who leaves something out takes it out of the week someone already had', () => {
+  const mine = begin(clean({ week: { plates: danasWeek() } }), '#week', evening);
+  assert.ok(measure(mine.state.week.plates, { ...weekContext(mine), settings: { avoid: ['soy'] } }).includes(null), 'the week needs soy in it for this to mean anything');
+  const joined = follow(mine, `#${coachHash({ name: 'Dana', protein: 35, avoid: ['soy'] })}`, evening);
+  assert.equal(joined.state.week.plates.length, 3);
+  assert.ok(measure(joined.state.week.plates, weekContext(joined)).every(Boolean));
 });
 
 test('going back to the first page keeps the plates already seen, and a new link starts over', () => {

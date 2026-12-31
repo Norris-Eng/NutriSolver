@@ -1,5 +1,6 @@
 import { totalsFor, USUAL } from './suggest.js';
-import { list } from './words.js';
+import { listText } from './week.js';
+import { cap, list, plateLine, plateName } from './words.js';
 
 /** Sentences about a plate's numbers. Rounded the way a person would say them. */
 export const kcal = (n) => Math.round(n / 10) * 10;
@@ -26,6 +27,21 @@ export function compareLine(plate, usualId) {
     const cut = five((1 - now.co2 / was.co2) * 100);
     said.push(cut >= 10 ? `roughly ${cut}% lower emissions` : cut <= -10 ? `roughly ${-cut}% higher emissions` : 'similar emissions');
   }
-  const text = list(said);
-  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+  const text = `${cap(list(said))}.`;
+  const { s, plants } = USUAL[usualId];
+  return plants ? `${cap(s)} is already made from plants, so this one is about the protein. ${text}` : text;
+}
+
+/** What a client can send their coach at the end of a week. Plain text, and nothing they can't see. */
+export function reportText(coach, plates, { avoid = [], hideNumbers = false } = {}) {
+  const made = plates.filter((p) => p.done);
+  const rows = plates.map((p) => `${p.done ? 'Made' : 'Not yet'}: ${plateName(p, avoid)}${p.again === true ? ' (would have it again)' : p.again === false ? ' (not one for me)' : ''}`);
+  const average = made.reduce((sum, p) => sum + p.total.p, 0) / made.length;
+  return [`Hi ${coach}, I made ${made.length} of ${plates.length} meals this week.`, '', ...rows, ...(made.length && !hideNumbers ? ['', `The ones I made have about ${Math.round(average)} g of protein a plate.`] : [])].join('\n');
+}
+
+/** A whole week as text: the plates, then what to buy. */
+export function weekText(plates, rows, { avoid = [] } = {}) {
+  const each = plates.map((p) => `${plateName(p, avoid)} ${plateLine(p, avoid)}: ${p.n === 1 ? '1 plate' : `${p.n} plates`}, ${Math.round(p.total.p)} g protein each`);
+  return ['Meals', ...each, '', 'To buy', listText(rows)].join('\n');
 }

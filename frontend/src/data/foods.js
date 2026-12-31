@@ -3,7 +3,7 @@
  * start from live in usuals.js and are only ever used as something to match.
  *
  * n      name on the row                       s, w  how it reads in a dish name, and after "with"
- * k      kitchen shelf (null = never listed)   buy   what to look for in the shop
+ * k      kitchen shelf (null = never listed)   buy   what to look for in the store
  * u, g   kitchen unit ('' when you count the food itself), and grams in one of it
  * pl     plural name, for things you count      from  shelf item(s) it is bought as, if not itself
  * q, t   amounts a person would measure, and the ordinary one
@@ -18,6 +18,7 @@
  * check  a label warning worth reading out, usually hidden egg, milk or fish
  * pan    needs its own turn in the pan       cold  goes on as it is     cut  prep, when listed cold
  * how    one line of cooking. {x} becomes "1 cup broccoli" or "2 medium potatoes", {d} the dry amount
+ * also   what that line calls for besides the food itself, for the shopping list
  */
 
 const CUP = { u: 'cup' };
@@ -58,7 +59,7 @@ export const FOODS = {
   tvp: {
     n: 'Dry soy crumbles', s: 'soy crumbles', k: 'protein', ...CUP, g: 92, q: [1 / 4, 1 / 3, 1 / 2, 2 / 3], t: 1 / 2,
     fdc: 2671857, a: ['soy'], co2: { tofu: 3.3 }, m: 10, leg: 1, buy: 'Textured vegetable protein (TVP), dry',
-    how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil.', pan: 1,
+    how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil.', also: ['broth'], pan: 1,
     check: 'If you soak them in bouillon, check the cube: some contain wheat, milk or chicken fat.',
   },
   chickn: {
@@ -114,6 +115,7 @@ export const FOODS = {
   couscous: { ...CUP, n: 'Couscous', s: 'couscous', k: 'base', g: 157, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, fdc: 169700, a: ['gluten'], co2: { wheat: 0.4 }, m: 6, buy: 'Couscous', dryCups: 0.4, how: 'Cover {d} dry couscous with boiling water, lid on, 5 minutes. You want {a} fluffed up.' },
   'rice-noodles': { ...CUP, n: 'Rice noodles', s: 'rice noodles', k: 'base', g: 176, q: [0.75, 1, 1.25, 1.5], t: 1, fdc: 168914, a: [], co2: { rice: 0.4 }, m: 8, buy: 'Rice noodles', dryOz: 2, how: 'Soak or boil {d} dry rice noodles as the pack says.' },
   soba: { ...CUP, n: 'Soba noodles', s: 'soba noodles', k: 'base', g: 114, q: [1, 1.5, 2], t: 1.5, fdc: 168907, a: ['gluten'], co2: { wheat: 0.45 }, m: 8, buy: 'Soba noodles', dryOz: 1.5, how: 'Boil {d} dry soba noodles, 4 to 6 minutes, then rinse them.' },
+  'ramen-noodles': { ...CUP, n: 'Ramen noodles', s: 'ramen noodles', k: 'base', g: 176, q: [0.75, 1, 1.25, 1.5], t: 1, fdc: 168909, a: ['gluten'], co2: { wheat: 0.4 }, m: 6, buy: 'Dried ramen or udon noodles', check: 'Dried is usually egg-free and fresh often isn’t. Skip the flavor packet: most have meat or milk in them.', dryOz: 2, how: 'Boil {d} dry ramen noodles as the pack says, then drain.' },
   pasta: { ...CUP, n: 'Pasta', s: 'pasta', k: 'base', g: 140, q: [1, 1.5, 2, 2.5], t: 1.5, fdc: 2708357, a: ['gluten'], co2: { wheat: 0.45 }, m: 12, buy: 'Dried pasta', check: 'Dried pasta is nearly always egg-free. Fresh pasta often isn’t.', dryOz: 2, how: 'Boil {d} dry pasta. You want {a} cooked.' },
   'ww-pasta': { ...CUP, n: 'Whole-wheat pasta', s: 'whole-wheat pasta', k: 'base', g: 140, q: [1, 1.5, 2, 2.5], t: 1.5, fdc: 2708358, a: ['gluten'], co2: { wheat: 0.45 }, m: 13, buy: 'Whole-wheat pasta', dryOz: 2, how: 'Boil {d} dry whole-wheat pasta. You want {a} cooked.' },
   'lentil-pasta': { n: 'Red lentil pasta', s: 'lentil pasta', k: 'base', u: 'oz', g: 28.35, q: [2, 2.5, 3, 3.5], t: 3, fdc: 2598839, a: [], co2: { pulses: 1 }, m: 11, leg: 1, buy: 'Red lentil pasta', how: 'Boil {x}. Taste it early: it goes soft fast.' },
@@ -127,8 +129,17 @@ export const FOODS = {
   'tortilla-flour': { n: 'Large flour tortilla', pl: 'Large flour tortillas', s: 'wrap', k: 'base', u: '', g: 72, q: [1, 2], t: 1, fdc: 175037, a: ['gluten'], co2: { wheat: 1 }, m: 1, buy: 'Flour tortillas, 10 inch', check: 'Check the pack for lard.', how: 'Warm {x} until it bends easily.' },
   pita: { n: 'Whole-wheat pita', pl: 'Whole-wheat pitas', s: 'pita', w: 'pita', k: 'base', u: '', g: 64, q: [0.5, 1, 1.5, 2], t: 1, fdc: 174916, a: ['gluten'], co2: { wheat: 1 }, m: 2, buy: 'Whole-wheat pita', how: 'Warm {x}.' },
   bun: { n: 'Burger bun', pl: 'Burger buns', s: 'bun', k: 'base', u: '', g: 52, q: [1], t: 1, fdc: 2707657, a: ['gluten', 'soy', 'sesame'], co2: { wheat: 1 }, m: 2, buy: 'Burger buns', check: 'Brioche buns have egg and butter. Plain ones usually don’t.', how: 'Toast the bun, cut side down.' },
+  roll: { n: 'Sub roll', pl: 'Sub rolls', s: 'roll', k: 'base', u: '', g: 73, q: [1], t: 1, fdc: 2707663, a: ['gluten', 'soy', 'sesame'], co2: { wheat: 1 }, m: 2, buy: 'Sub or hoagie rolls', check: 'Some have milk, honey or an egg wash.', how: 'Split and toast the roll.' },
   oats: { ...CUP, n: 'Rolled oats', s: 'oats', w: 'oats', k: 'base', g: 81, q: [0.5, 0.75, 1], t: 0.5, fdc: 173904, a: ['gluten'], alt: 'oats-gf', co2: { oats: 1 }, m: 4, buy: 'Rolled oats', how: 'Microwave {x} with the milk, 2 minutes. Stir and rest it a minute.' },
   'oats-gf': { ...CUP, n: 'Gluten-free oats', s: 'oats', w: 'oats', k: null, g: 81, q: [0.5, 0.75, 1], t: 0.5, fdc: 173904, a: [], co2: { oats: 1 }, m: 4, buy: 'Oats labelled gluten-free', check: 'Buy oats labelled gluten-free. Ordinary oats usually pick up wheat.', how: 'Microwave {x} with the milk, 2 minutes. Stir and rest it a minute.' },
+  'oat-pancakes': {
+    n: 'Oat pancakes, soy milk', s: 'oat pancakes', w: 'small pancakes', pl: 'Oat pancakes, soy milk', k: null, u: '', per: 4, q: [4, 6, 8], t: 4, m: 14,
+    parts: [['oats', 0.5], ['banana', 0.5], ['soy-milk', 0.5], ['baking-powder', 1]],
+  },
+  'oat-pancakes-pea': {
+    n: 'Oat pancakes, pea milk', s: 'oat pancakes', w: 'small pancakes', pl: 'Oat pancakes, pea milk', k: null, u: '', per: 4, q: [4, 6, 8], t: 4, m: 14,
+    parts: [['oats', 0.5], ['banana', 0.5], ['pea-milk', 0.5], ['baking-powder', 1]],
+  },
   granola: { ...CUP, n: 'Granola', s: 'granola', k: 'base', g: 122, q: [1 / 4, 1 / 3, 1 / 2], t: 1 / 3, fdc: 171646, a: ['gluten', 'treenut', 'peanut', 'soy', 'sesame'], co2: { oats: 1 }, m: 1, buy: 'Granola', check: 'Pick one sweetened without honey.', cold: 1 },
 
   /* ---------- veg ---------- */
@@ -183,6 +194,7 @@ export const FOODS = {
   marinara: { ...CUP, n: 'Marinara', s: 'marinara', k: 'staple', g: 264, q: [1 / 2, 3 / 4, 1], t: 1 / 2, fdc: 171192, a: [], co2: { tomato: 1.3 }, m: 5, buy: 'Jarred marinara', check: 'Some jars have parmesan in them.', how: 'Warm {x}.' },
   teriyaki: { n: 'Teriyaki sauce', s: 'teriyaki', k: 'staple', u: 'tbsp', g: 18, q: [1, 2, 3], t: 2, fdc: 171167, a: ['soy', 'gluten'], co2: { pulses: 1 }, m: 1, buy: 'Teriyaki sauce', check: 'Look for one without honey.', cold: 1 },
   bbq: { n: 'BBQ sauce', s: 'BBQ sauce', k: 'staple', u: 'tbsp', g: 17, q: [1, 2, 3], t: 2, fdc: 2709750, a: [], co2: { tomato: 1.3 }, m: 1, buy: 'BBQ sauce', check: 'Some have honey, or anchovy in the Worcestershire.', cold: 1 },
+  'vegan-cheese': { ...CUP, n: 'Plant-based cheese', s: 'plant-based cheese', k: 'staple', g: 112, q: [1 / 4, 1 / 3, 1 / 2], t: 1 / 4, fdc: 2675293, a: ['treenut'], co2: { nuts: 1 }, m: 1, pricey: 1, buy: 'Plant-based cheese shreds', check: '“Lactose-free” cheese is still dairy. Look for “vegan”. Some brands use soy or cashews.', cold: 1 },
   'vegan-mayo': { n: 'Vegan mayo', s: 'vegan mayo', k: 'staple', u: 'tbsp', g: 14, q: [1, 2], t: 1, fdc: 1923627, a: ['soy'], co2: { pulses: 1 }, m: 1, buy: 'Vegan mayo', cold: 1 },
 
   /* ---------- used inside sauces ---------- */
@@ -200,6 +212,12 @@ export const FOODS = {
   hoisin: { n: 'hoisin sauce', k: 'staple', u: 'tsp', g: 5.3, fdc: 172886, a: ['soy', 'gluten', 'sesame'], co2: { pulses: 1 }, buy: 'Hoisin sauce', list: 'Hoisin sauce' },
   'coconut-milk': { n: 'canned coconut milk', k: 'staple', u: 'tbsp', g: 14.1, fdc: 170173, a: ['treenut'], co2: { fruit: 1 }, buy: 'Canned coconut milk', list: 'Coconut milk, canned' },
   'crushed-tomatoes': { n: 'crushed tomatoes', k: 'staple', u: 'tbsp', g: 15.1, fdc: 170501, a: [], co2: { tomato: 1.2 }, buy: 'Canned crushed tomatoes', list: 'Crushed tomatoes, canned' },
+  'hot-sauce': { n: 'hot sauce', k: 'staple', u: 'tsp', g: 5.3, fdc: 2710093, a: [], co2: {}, buy: 'Hot sauce', list: 'Hot sauce' },
+  miso: { n: 'miso paste', k: 'staple', u: 'tbsp', g: 17, fdc: 172442, a: ['soy'], co2: { tofu: 1 }, buy: 'White or yellow miso', check: 'Skip any made with dashi, which is fish stock. Some miso has barley in it.', list: 'Miso' },
+  'orange-juice': { n: 'orange juice', k: 'staple', u: 'tbsp', g: 15.5, fdc: 2709186, a: [], co2: { fruit: 1 }, buy: 'Orange juice', list: 'Orange juice' },
+  'baking-powder': { n: 'baking powder', k: 'staple', u: 'tsp', g: 4.6, fdc: 172804, a: [], co2: {}, buy: 'Baking powder', list: 'Baking powder' },
+  cornstarch: { n: 'cornstarch', k: 'staple', u: 'tsp', g: 2.7, fdc: 169698, a: [], co2: { maize: 1 }, buy: 'Cornstarch', list: 'Cornstarch' },
+  'maple-top': { n: 'Maple syrup', s: 'maple', w: 'maple syrup', k: null, from: 'maple', u: 'tbsp', g: 20, q: [1, 2], t: 1, fdc: 169661, a: [], co2: { sugar: 1 }, m: 1, buy: 'Maple syrup', cold: 1 },
   'curry-powder': { n: 'curry powder', k: 'staple', u: 'tsp', g: 2, fdc: 170924, a: [], co2: {}, buy: 'Curry powder', check: 'Curry powder is fine. Jarred Thai curry paste often has shrimp or fish sauce.', list: 'Curry powder' },
   'chili-powder': { n: 'chili powder', k: null, u: 'tsp', g: 2.7, fdc: 171319, a: [], co2: {}, buy: 'Chili powder' },
   broth: { n: 'vegetable broth', k: null, u: 'cup', g: 221, fdc: 171583, a: [], co2: {}, buy: 'Vegetable broth or a bouillon cube', check: 'Some bouillon cubes contain wheat or milk, and “chicken flavor” usually isn’t vegan.' },
@@ -222,11 +240,23 @@ export const FOODS = {
   },
   'soy-garlic': {
     n: 'Soy-garlic sauce', s: 'soy-garlic sauce', k: null, u: 'tbsp', per: 1, q: [1, 2], t: 1, m: 1,
-    parts: [['soy-sauce', 3]], tail: 'with garlic powder, a splash of vinegar and a pinch of sugar',
+    parts: [['soy-sauce', 3]], tail: 'with garlic powder, a splash of vinegar and a pinch of sugar', also: ['vinegar', 'sugar'],
   },
   'hoisin-lime': {
     n: 'Hoisin-lime sauce', s: 'hoisin-lime sauce', k: null, u: 'tbsp', per: 2, q: [2, 3, 4], t: 2, m: 2,
     parts: [['hoisin', 4], ['lime', 2]], tail: 'and chili flakes if you like heat',
+  },
+  'sticky-orange': {
+    n: 'Sticky orange sauce', s: 'sticky orange sauce', k: null, u: 'tbsp', per: 3, q: [3, 4.5, 6], t: 3, m: 6,
+    parts: [['orange-juice', 3], ['soy-sauce', 2], ['maple', 2], ['vinegar', 1]], tail: 'with garlic and ginger powder', cook: 'Simmer {parts} until it turns sticky, about 5 minutes.',
+  },
+  'spicy-mayo': {
+    n: 'Spicy mayo', s: 'spicy mayo', k: null, u: 'tbsp', per: 1.5, q: [1.5, 3], t: 1.5, m: 1,
+    parts: [['mayo-sauce', 1], ['hot-sauce', 1.5]], tail: 'and a squeeze of lime', also: ['lime'],
+  },
+  buffalo: {
+    n: 'Buffalo sauce', s: 'Buffalo sauce', w: 'Buffalo sauce', k: null, u: 'tbsp', per: 2, q: [2, 3], t: 2, m: 1,
+    parts: [['hot-sauce', 4.5], ['oil', 1.5]], tail: 'with a pinch of garlic powder',
   },
   'tahini-lemon': {
     n: 'Tahini-lemon sauce', s: 'tahini-lemon sauce', k: null, u: 'tbsp', per: 3, q: [3, 4.5, 6], t: 3, m: 2,
@@ -238,7 +268,7 @@ export const FOODS = {
   },
   'tomato-curry': {
     n: 'Tomato curry sauce', s: 'tomato curry', k: null, u: 'cup', per: 0.5, q: [0.5, 0.75, 1], t: 0.5, m: 10,
-    parts: [['crushed-tomatoes', 8], ['curry-powder', 2], ['oil', 1]], tail: 'with salt and a pinch of sugar', cook: 'Simmer {parts} for 10 minutes.',
+    parts: [['crushed-tomatoes', 8], ['curry-powder', 2], ['oil', 1]], tail: 'with salt and a pinch of sugar', also: ['sugar'], cook: 'Simmer {parts} for 10 minutes.',
   },
   'chili-tomato': {
     n: 'Chili-spiced tomatoes', s: 'chili-spiced tomatoes', k: null, u: 'cup', per: 0.5, q: [0.5, 0.75, 1], t: 0.75, m: 15,
@@ -278,11 +308,31 @@ export const FOODS = {
   },
   'brothy': {
     n: 'Vegetable broth', s: 'broth', w: 'a garlicky broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 10,
-    parts: [['broth', 2]], cook: 'Simmer {pot} in {parts} with garlic, pepper and a bay leaf, 10 minutes.',
+    parts: [['broth', 2]], cook: 'Simmer {pot} in {parts} with garlic powder, pepper and a bay leaf, 10 minutes.',
+  },
+  'lemon-garlic': {
+    n: 'Lemon-garlic sauce', s: 'lemon-garlic sauce', k: null, u: 'tbsp', per: 6, q: [6, 9], t: 6, m: 4,
+    parts: [['broth', 0.25], ['lime', 3], ['oil', 2]], tail: 'with garlic powder, salt and chili flakes', cook: 'Simmer {parts}, about 2 minutes.',
+  },
+  gravy: {
+    n: 'Gravy', s: 'gravy', w: 'gravy', k: null, u: 'cup', per: 0.5, q: [0.5, 0.75], t: 0.5, m: 5,
+    parts: [['broth', 0.5], ['soy-sauce', 2], ['cornstarch', 2], ['nooch-sauce', 1], ['oil', 1]], tail: 'with black pepper', cook: 'Whisk {parts} in a cold pan, then simmer until it thickens, about 3 minutes.',
+  },
+  'miso-broth': {
+    n: 'Miso broth', s: 'miso broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 7,
+    parts: [['broth', 2], ['soy-sauce', 1], ['sesame-oil', 1], ['miso', 1.5]], late: 1, tail: 'with garlic and ginger powder', cook: 'Simmer {pot} in {parts}, about 5 minutes. Take it off the heat and stir in {late}.',
+  },
+  'ginger-broth': {
+    n: 'Ginger-lime broth', s: 'ginger-lime broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 8,
+    parts: [['broth', 2], ['soy-sauce', 2], ['lime', 2]], tail: 'with ginger powder, garlic powder and star anise', cook: 'Simmer {pot} in {parts}, about 6 minutes.',
+  },
+  'peanut-broth': {
+    n: 'Spicy peanut broth', s: 'spicy peanut broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 7,
+    parts: [['broth', 2], ['pb-sauce', 1.5], ['soy-sauce', 2], ['lime', 1]], tail: 'with garlic powder and chili flakes', cook: 'Whisk {parts} in a pan until smooth, then simmer {pot} in it, about 5 minutes.',
   },
   'tomato-brothy': {
     n: 'Tomato broth', s: 'tomato broth', k: null, u: 'cup', per: 2, q: [2], t: 2, m: 12,
-    parts: [['broth', 1.5], ['crushed-tomatoes', 8]], cook: 'Simmer {pot} in {parts} with garlic and oregano, 12 minutes.',
+    parts: [['broth', 1.5], ['crushed-tomatoes', 8]], cook: 'Simmer {pot} in {parts} with garlic powder and oregano, 12 minutes.',
   },
 };
 

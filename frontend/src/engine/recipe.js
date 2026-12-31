@@ -1,7 +1,7 @@
 import { DISH } from '../data/dishes.js';
 import { FOODS } from '../data/foods.js';
 import { gramsPerUnit, resolve } from './nutrition.js';
-import { amount, cap, dryAmount, grams, list, lower, partsOf, phrase, spoons, title } from './words.js';
+import { amount, cap, dryAmount, grams, list, lower, part, partsOf, phrase, spoons, title } from './words.js';
 
 const orderOf = (dish) => dish.order ?? Object.keys(dish.slots);
 
@@ -15,15 +15,16 @@ function sauceParts(part, n, avoid) {
   });
 }
 
-const named = (rows) => rows.map((x) => `${x.amount} ${x.name}`);
+const named = (rows) => rows.map((x) => `${x.amount} ${lower(x.name)}`);
 
 /** "Stir together 1 tbsp peanut butter, … and a splash of warm water." */
 function sauceStep(part, n, avoid, pot) {
   const rows = named(sauceParts(part, n, avoid));
+  const late = part.late ? rows.splice(-part.late) : [];
   const cook = part.cook ?? 'Stir together {parts}.';
   // A tail that starts with "and" joins the list. One that starts with "with" follows it.
   const join = (items) => (part.tail?.startsWith('and ') ? `${items.join(', ')} ${part.tail}` : [list(items), part.tail].filter(Boolean).join(' '));
-  return cook.replace('{all}', join([...pot, ...rows])).replace('{parts}', join(rows)).replace('{pot}', list(pot));
+  return cook.replace('{all}', join([...pot, ...rows])).replace('{parts}', join(rows)).replace('{pot}', list(pot)).replace('{late}', list(late));
 }
 
 /**
@@ -38,7 +39,10 @@ export function stepsFor(plate, avoid = []) {
     const p = parts[slot];
     return `${phrase(p, plate.amounts[slot])}${p.cut ? ` (${p.cut})` : ''}`;
   };
-  if (dish.steps) return dish.steps((slot) => phrase(parts[slot], plate.amounts[slot]), parts);
+  if (dish.steps) {
+    const inside = (slot) => named(sauceParts(parts[slot], plate.amounts[slot], avoid));
+    return dish.steps({ say: (slot) => phrase(parts[slot], plate.amounts[slot]), p: parts, inside, list }).filter(Boolean);
+  }
 
   const steps = [], pot = [], cold = [];
   let sauce = [];
@@ -76,7 +80,7 @@ export function stepsFor(plate, avoid = []) {
     const raw = dish.pot.some((slot) => parts[slot]?.k === 'veg' && inPot(parts[slot]) && !parts[slot].leg);
     steps.splice(potAt, 0, `Stir in ${list(pot)} and ${raw ? 'cook until just tender, about 5 minutes' : 'heat through, about 3 minutes'}.`);
   }
-  if (dish.end) steps.push(dish.end({ sauce: list(sauce), cold: list(cold), all: (...more) => list([...cold, ...sauce, ...more]), say, p: parts }));
+  if (dish.end) steps.push(dish.end({ sauce: list(sauce), cold: list(cold), sauces: sauce, colds: cold, all: (...more) => list([...cold, ...sauce, ...more]), list, say, p: parts }));
   return steps.filter(Boolean);
 }
 
@@ -101,6 +105,12 @@ export function ingredientsFor(plate, avoid = []) {
   return rows;
 }
 
+/** What the steps call for beyond the ingredients: a squeeze of lime, broth to soak something in. */
+export const alsoFor = ({ dish, pick }) => [...new Set([DISH[dish], ...Object.entries(pick).map(([slot, id]) => part(DISH[dish], slot, id))].flatMap((x) => x?.also ?? []))];
+
+const ALSO = { lime: 'a squeeze of lemon or lime', broth: 'vegetable broth for soaking', vinegar: 'a splash of vinegar', sugar: 'a pinch of sugar' };
+export const alsoText = (plate) => list(alsoFor(plate).map((id) => ALSO[id]));
+
 /** Things worth checking on a label, most often hidden egg, milk or fish. */
 export function labelChecks(plate, avoid = []) {
   return ingredientsFor(plate, avoid).filter((r) => r.check).map((r) => ({ name: r.name, text: r.check }));
@@ -116,7 +126,8 @@ export function minutesFor(plate, avoid = []) {
 /** Plain-text recipe for copying into notes or a message. */
 export function recipeText(plate, name, avoid = [], count = 1) {
   const all = batch(plate, count);
-  const rows = ingredientsFor(all, avoid).map((r) => `${r.amount} ${lower(r.name)}`);
+  const also = alsoText(plate);
+  const rows = [...ingredientsFor(all, avoid).map((r) => `${r.amount} ${lower(r.name)}`), ...(also ? [`Also: ${also}`] : [])];
   const steps = stepsFor(all, avoid).map((s, i) => `${i + 1}. ${s}`);
   const each = `${Math.round(plate.total.p)} g protein, ${Math.round(plate.total.kcal / 10) * 10} calories${count > 1 ? ' a plate' : ''}`;
   return [count > 1 ? `${name}, ${count} plates` : name, '', ...rows, '', ...steps, '', each].join('\n');

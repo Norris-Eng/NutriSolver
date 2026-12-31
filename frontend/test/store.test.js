@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clean, cleanPlate, isSaved, joinCoach, load, madePlate, myNumbers, openedOn, rated, save, setSettings, swappedFor, togglePlate } from '../src/engine/store.js';
+import { cleanPlate } from '../src/engine/plate.js';
+import { clean, isSaved, joinCoach, load, madePlate, myNumbers, openedOn, rated, save, setSettings, swappedFor, togglePlate } from '../src/engine/store.js';
 import { suggest } from '../src/engine/suggest.js';
 
 const plate = suggest({ usual: 'chicken-rice', settings: {}, seed: 1 });
@@ -28,6 +29,8 @@ test('damaged or outdated storage is repaired, never fatal', () => {
     settings: { protein: 'lots', size: 'vast', avoid: ['soy', 'soy', 'kryptonite'], kitchenOnly: 'yes' },
     have: ['tofu-sf', 'chicken', 7, '__proto__'], taste: { 'tofu-sf': 99, nope: 1, tempeh: 'x' },
     saved: [null, { dish: 'gone' }, { usual: 'chicken-rice', dish: plate.dish, pick: plate.pick, made: -3 }, { usual: 'chicken-rice', dish: plate.dish, pick: { ...plate.pick, protein: 'chicken' } }],
+    week: { plates: [{ usual: 'chicken-rice', dish: plate.dish, pick: plate.pick, n: 40, done: 'yes' }, { usual: 'chicken-rice', dish: 'gone' }], got: ['tofu-sf', 'chicken'], from: 7, link: 'javascript:alert(1)' },
+    desk: { name: 'Dana\u202E', url: 'http://x.com', avoid: ['soy', 'kryptonite'], protein: 'x' }, opened: ['abc', '<b>', 4],
     now: { usual: 'nope' }, usual: { dinner: 'beef-tacos', lunch: 'nope', brunch: 'beef-tacos' }, coach: { name: 'Dana', url: 'javascript:alert(1)' }, days: ['today', '2027-01-04'], made: 1.5, swapped: [],
   });
   assert.deepEqual(junk.settings, { protein: null, size: 'match', avoid: ['soy'], kitchenOnly: false, hideNumbers: false });
@@ -36,6 +39,10 @@ test('damaged or outdated storage is repaired, never fatal', () => {
   assert.equal(junk.saved.length, 1);
   assert.equal(junk.saved[0].made, 0);
   assert.equal(junk.now, null);
+  assert.deepEqual(junk.week.plates.map((p) => [p.dish, p.n, p.done, p.again]), [[plate.dish, 2, false, null]]);
+  assert.deepEqual([junk.week.got, junk.week.from, junk.week.link], [['tofu-sf'], '', '']);
+  assert.deepEqual([junk.desk.name, junk.desk.url, junk.desk.avoid, junk.desk.protein, junk.desk.week], ['Dana', '', ['soy'], null, null]);
+  assert.deepEqual(junk.opened, ['abc']);
   assert.deepEqual(junk.usual, { dinner: 'beef-tacos' });
   assert.equal(junk.coach.url, '');
   assert.deepEqual(junk.days, ['2027-01-04']);
@@ -66,11 +73,18 @@ test('ratings and swaps change taste a little at a time, within limits', () => {
   assert.equal(isSaved(rated(togglePlate(clean(null), 'chicken-rice', plate), plate, false), plate), false);
 });
 
-test('joining a coach sets protein and size and leaves allergens alone', () => {
-  const state = joinCoach(setSettings(clean(null), { avoid: ['peanut'], protein: 25 }), { name: 'Dana', protein: 35, size: 'regular' });
+test('a coach who sets no targets leaves everyone with their own, and none are set to begin with', () => {
+  const { desk } = clean(null);
+  assert.deepEqual([desk.protein, desk.size, desk.avoid], [null, 'match', []]);
+  const { settings } = joinCoach(setSettings(clean(null), { protein: 45, size: 'big' }), { ...desk, name: 'Dana' });
+  assert.deepEqual([settings.protein, settings.size], [45, 'big']);
+});
+
+test('joining a coach sets protein and size, and can add to what is left out but never take away', () => {
+  const state = joinCoach(setSettings(clean(null), { avoid: ['peanut'], protein: 25 }), { name: 'Dana', protein: 35, size: 'regular', avoid: ['soy'] });
   assert.equal(state.settings.protein, 35);
   assert.equal(state.settings.size, 'regular');
-  assert.deepEqual(state.settings.avoid, ['peanut']);
+  assert.deepEqual(state.settings.avoid, ['peanut', 'soy']);
   assert.equal(joinCoach(state, { name: 'Sam', protein: null }).settings.protein, 35);
 });
 

@@ -202,7 +202,7 @@ export const COVERS = {
 
 /** Noodles are long strokes across the bowl: [light, dark, width]. */
 export const NOODLES = {
-  'rice-noodles': ['#fbf4e2', '#e2d6b8', 7], soba: ['#b89c82', '#8d735a', 6], 'ww-pasta': ['#d9ab6c', '#b0803f', 6.4],
+  'ramen-noodles': ['#f8dd97', '#dfb35a', 6.4], 'rice-noodles': ['#fbf4e2', '#e2d6b8', 7], soba: ['#b89c82', '#8d735a', 6], 'ww-pasta': ['#d9ab6c', '#b0803f', 6.4],
 };
 
 export const SAUCES = {
@@ -210,6 +210,8 @@ export const SAUCES = {
   'maple-mustard': '#dd9d1d', bbq: '#7b2b17', 'caesar-dressing': '#f3e6bf', 'balsamic-dressing': '#45211f', 'garlic-yogurt': '#fdfaf0', 'vegan-mayo': '#fcf4dc',
   'soy-garlic': '#5c3118', hummus: '#e5c790', marinara: '#cb3524', 'creamy-tofu': '#f8ecd2', 'creamy-bean': '#f3e4c2', 'coconut-curry': '#eda032', 'tomato-curry': '#d4582a',
   'chili-tomato': '#ab3320', brothy: '#e6b45c', 'tomato-brothy': '#d5532d', pb: '#bb7a38', 'almond-butter': '#a8794a', salsa: '#d23f2a', 'ketchup-mustard': '#cf2f22',
+  'sticky-orange': '#d9741c', 'spicy-mayo': '#f29a62', buffalo: '#d8481b', 'lemon-garlic': '#f0dd92', gravy: '#865630', 'maple-top': '#b0641f', 'vegan-cheese': '#f8b936',
+  'miso-broth': '#dcb878', 'peanut-broth': '#d0903f', 'ginger-broth': '#e6c56f',
 };
 
 /** Fine things scattered over the top. */

@@ -1,9 +1,9 @@
-import { DISH } from '../data/dishes.js';
 import { ALLERGENS, FOODS } from '../data/foods.js';
 import { MEALS } from '../data/usuals.js';
-import { cleanCoach } from './link.js';
+import { cleanCoach, LIMITS } from './link.js';
+import { cleanPlate, samePlate, weekPlate } from './plate.js';
 import { USUAL } from './suggest.js';
-import { optionsFor } from './words.js';
+import { MOST } from './week.js';
 
 /**
  * Everything the app remembers. It lives in this browser and is never sent anywhere.
@@ -18,17 +18,19 @@ const isFood = (id) => typeof id === 'string' && Object.hasOwn(FOODS, id);
 const listOf = (value, ok) => (Array.isArray(value) ? [...new Set(value.filter(ok))] : []);
 const tally = (value, lo, hi) => Object.fromEntries(Object.entries(value ?? {}).filter(([id, n]) => isFood(id) && Number.isFinite(n)).map(([id, n]) => [id, Math.min(hi, Math.max(lo, n))]));
 
-/** A plate worth keeping, or null if any part of it is no longer on the menu. */
-export function cleanPlate(p) {
-  if (!p || !Object.hasOwn(USUAL, p.usual ?? '') || !Object.hasOwn(DISH, p.dish ?? '')) return null;
-  const pick = {};
-  for (const slot of Object.keys(DISH[p.dish].slots)) {
-    const id = p.pick?.[slot] ?? null;
-    if (id ? !optionsFor(DISH[p.dish], slot).some((o) => o.id === id) : slot !== 'boost') return null;
-    pick[slot] = id;
-  }
-  return { usual: p.usual, dish: p.dish, pick, held: Array.isArray(p.held) && p.held.includes('boost') ? ['boost'] : [] };
+const plates = (value, tidy, most) => (Array.isArray(value) ? value : []).map(tidy).filter(Boolean).slice(-most);
+const isShelf = (id) => isFood(id) && FOODS[id].k;
+
+function cleanWeek(w) {
+  if (!Array.isArray(w?.plates)) return null;
+  return {
+    plates: plates(w.plates, weekPlate, MOST), got: listOf(w.got, isShelf), passed: plates(w.passed, cleanPlate, 12),
+    from: typeof w.from === 'string' ? w.from.slice(0, LIMITS.name) : '', link: typeof w.link === 'string' && /^[cw]-[a-z2-7-]+$/.test(w.link) ? w.link : '',
+  };
 }
+
+/** What a coach fills in to make their link. It stays put, so next week's takes less typing. */
+export const cleanDesk = (d) => ({ ...cleanCoach(d), week: cleanWeek(d?.week) });
 
 /** Turns whatever was in storage, however old or damaged, into a state the app can use. */
 export function clean(raw) {
@@ -42,14 +44,17 @@ export function clean(raw) {
       kitchenOnly: s.kitchenOnly === true,
       hideNumbers: s.hideNumbers === true,
     },
-    have: listOf(raw?.have, (id) => isFood(id) && FOODS[id].k),
+    have: listOf(raw?.have, isShelf),
     taste: tally(raw?.taste, -4, 4),
     saved: (Array.isArray(raw?.saved) ? raw.saved : [])
       .map((x) => ({ ...cleanPlate(x), made: whole(x?.made, 0, 9999, 0) })).filter((x) => x.dish).slice(0, 200),
     now: now && { ...now, at: Number.isFinite(raw.now.at) ? raw.now.at : 0 },
-    seen: (Array.isArray(raw?.seen) ? raw.seen : []).map(cleanPlate).filter(Boolean).slice(-16),
+    seen: plates(raw?.seen, cleanPlate, 16),
     usual: Object.fromEntries(MEALS.map(([meal]) => [meal, raw?.usual?.[meal]]).filter(([, id]) => typeof id === 'string' && Object.hasOwn(USUAL, id))),
     coach: raw?.coach?.name ? cleanCoach(raw.coach) : null,
+    week: cleanWeek(raw?.week),
+    desk: cleanDesk(raw?.desk),
+    opened: listOf(raw?.opened, (x) => typeof x === 'string' && /^[a-z0-9]{1,7}$/.test(x)).slice(-12),
     days: listOf(raw?.days, (x) => /^\d{4}-\d\d-\d\d$/.test(x)).slice(-120),
     made: whole(raw?.made, 0, 99999, 0),
     swapped: tally(raw?.swapped, 0, 9999),
@@ -64,6 +69,13 @@ export function load(storage) {
   }
 }
 
+/** For when what's saved is the problem. Other sites at the same address keep theirs. */
+export function erase(storage) {
+  try {
+    storage.removeItem(KEY);
+  } catch { /* then there was nothing saved */ }
+}
+
 /** Returns false when the browser refuses, so the app can say that nothing will be remembered. */
 export function save(storage, state) {
   try {
@@ -74,7 +86,6 @@ export function save(storage, state) {
   }
 }
 
-const samePlate = (a, b) => a.dish === b.dish && Object.keys(DISH[a.dish].slots).every((slot) => (a.pick[slot] ?? null) === (b.pick[slot] ?? null));
 export const isSaved = (state, plate) => state.saved.some((x) => samePlate(x, plate));
 
 const nudge = (taste, id, by) => (id ? { ...taste, [id]: Math.min(4, Math.max(-4, (taste[id] ?? 0) + by)) } : taste);
@@ -97,11 +108,14 @@ export function togglePlate(state, usual, plate) {
   return { ...state, saved: [{ ...cleanPlate({ ...plate, usual }), made: 0 }, ...state.saved] };
 }
 
-/** Made it. Keeps the plate and counts it. */
+/** The same plate in this week, if it's there. */
+const inWeek = (state, plate, change) => state.week && { ...state.week, plates: state.week.plates.map((p) => (samePlate(p, plate) ? { ...p, ...change } : p)) };
+
+/** Made it. Keeps the plate, counts it, and marks it in the week. */
 export function madePlate(state, usual, plate) {
   const old = state.saved.find((x) => samePlate(x, plate));
   const entry = old ? { ...old, made: old.made + 1 } : { ...cleanPlate({ ...plate, usual }), made: 1 };
-  return { ...state, made: state.made + 1, saved: [entry, ...state.saved.filter((x) => x !== old)] };
+  return { ...state, made: state.made + 1, saved: [entry, ...state.saved.filter((x) => x !== old)], week: inWeek(state, plate, { done: true }) };
 }
 
 /** "Would you have it again?" moves the protein most, since that is what people mean by it. */
@@ -110,13 +124,21 @@ export function rated(state, plate, again) {
   let taste = nudge(state.taste, plate.pick.protein, by);
   for (const slot of ['veg', 'sauce']) taste = nudge(taste, plate.pick[slot], by / 3);
   const saved = again ? state.saved : state.saved.filter((x) => !samePlate(x, plate));
-  return { ...state, taste, saved };
+  return { ...state, taste, saved, week: inWeek(state, plate, { again }) };
 }
 
-/** Joining a coach brings their protein and size with it. Allergens and kitchen stay as they were. */
+/** Stays with the plates, and forgets the coach and their link. */
+export const leaveCoach = (state) => ({ ...state, coach: null, week: state.week && { ...state.week, from: '', link: '' } });
+
+/**
+ * Joining a coach brings their protein and size with it. What they leave out is added to what this
+ * person already leaves out, never taken from it.
+ */
 export function joinCoach(state, coach) {
   const c = cleanCoach(coach);
-  return { ...state, coach: c, settings: { ...state.settings, protein: c.protein ?? state.settings.protein, size: c.size } };
+  const { protein, size, avoid } = state.settings;
+  // The old week's link would bring its own coach back, so it goes. A target the coach leaves open stays this person's own.
+  return { ...state, coach: c, week: state.week && { ...state.week, link: '' }, settings: { ...state.settings, protein: c.protein ?? protein, size: c.size === 'match' ? size : c.size, avoid: [...new Set([...avoid, ...c.avoid])] } };
 }
 
 /** The pilot's only analytics: a few lines a tester can choose to copy and send. */

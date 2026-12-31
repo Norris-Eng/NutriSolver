@@ -1,6 +1,6 @@
 # NutriSolver
 
-**Your usual, matched.** Tap the meal you'd normally eat and get a plant-based plate with about the same protein, measured in cups, spoons and blocks. Swap any part in one tap and the rest re-measures itself.
+**Your usual, matched.** Tap the meal you'd normally eat and get a plant-based plate with about the same protein, measured in cups, spoons and blocks. Swap any part in one tap and the rest re-measures itself. Or plan a week of plates that share ingredients, with one shopping list for all of them.
 
 No typing, no account, no server, no tracking. It is a static page that runs entirely on the visitor's device and works offline after the first visit.
 
@@ -23,33 +23,39 @@ To put it on GitHub Pages: set **Settings → Pages → Source** to **GitHub Act
 - **Names lead with taste.** In experiments, putting "vegan" on a dish makes fewer people choose it ([Berke and Larson, 2023](https://www.media.mit.edu/publications/the-negative-impact-of-vegetarian-and-vegan-labels-results-from-randomized-controlled-experiments-with-us-consumers/)), and making plants the default makes more people choose them ([a set of three trials, 2022](https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2022.1001157/full)).
 - **Portions come from a list, not a formula's exact answer.** The solver tries every sensible combination of amounts ("½ cup", "¾ cup") and keeps the best, so it can never answer with 109.6 grams of doughnut.
 - **Dishes are templates of parts that belong together.** Any swap still makes a meal.
+- **A week is planned as a whole.** Plates are picked to share ingredients and to use up what won't keep, and still answer the meal they stand in for. Over 240 random weeks of four dinners, that took the shopping list from 19 or 20 things to about 12.
 - **The comparison shows the unflattering numbers too.** Matching protein with beans and tofu often costs 50 to 150 more calories, and the page says so.
 
 ## Where things are
 
 ```
-frontend/src/data      foods, dishes, usual meals, emissions, and the USDA snapshot
-frontend/src/engine    solver, suggestions and swaps, wording, recipes, storage, links
+frontend/src/data      foods, pack sizes, dishes, usual meals, emissions, and the USDA snapshot
+frontend/src/engine    solver, suggestions and swaps, weeks, wording, recipes, storage, links
 frontend/src/art       code that draws each plate (there are no image files)
 frontend/src/ui        the pages
 frontend/test          checks for all of the above
 legacy/azure           the original Azure version, kept for reference
 ```
 
-**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, and run `node scripts/usda-snapshot.mjs` to fetch its numbers. The tests will say what's missing.
+**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, say how it's sold in `packs.js`, and run `node scripts/usda-snapshot.mjs` to fetch its numbers. If its cooking line mentions something it doesn't list, like a squeeze of lime, name that in `also`, so it reaches the recipe and the shopping list. Then add its id to the **end** of the list in `codes.js`: links store foods by their place in that list, so changing the order would break every link already sent. The same goes for new dishes and usual meals. The tests will say what's missing.
 
 **To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`.
 
 ## Links for coaches
 
-`#coach` makes a link that opens the app with a name, a protein target, a short note and a link to the coach's own page. Everything is inside the link. Nothing is stored anywhere, and anyone who has the link can read what's in it.
+`#coach` makes a link that opens the app under a coach's name, with a short note and a link to their own page. It can carry a week of plates too, and then it opens on that week and its shopping list. Clients can copy a short summary of how the week went and send it back themselves.
+
+It is meant as one link for all of a coach's clients, who adjust it for themselves. It can set a protein target, a plate size and foods to leave out, but starts with none of them: the [American Council on Exercise](https://www.acefitness.org/resources/pros/expert-articles/6248/nutrition-scope-of-practice-what-you-can-do-as-a-personal-trainer/), for one, tells trainers not to make individual recommendations or give clients specific meal plans, and state rules differ.
+
+Everything is inside the link. Nothing is stored anywhere, and anyone who has the link can read what's in it, so it's no place for a client's name or health details.
 
 ## Data and credits
 
 - Nutrition: U.S. Department of Agriculture, Agricultural Research Service, [FoodData Central](https://fdc.nal.usda.gov/) (public domain). Each food in `foods.js` carries the id of its record.
 - Emissions: Poore and Nemecek (2018), processed by [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), CC BY 4.0. These are world averages, good for comparing two plates and not for accounting.
+- How long fresh food keeps: [The Food Keeper](https://web1.augusta.edu/student-affairs/documents/foodkeeperbrochure.pdf), Food Marketing Institute and Cornell University. Pack sizes in `packs.js` are estimates of typical U.S. packs.
 - Typeface: [Gabarito](https://github.com/naipefoundry/gabarito), SIL Open Font License 1.1.
-- Code: all rights reserved, see [LICENSE](LICENSE). Versions up to `0d38d45` were released under MIT, and copies of those keep that license.
+- Code: all rights reserved, see [LICENSE](LICENSE). Versions up to `0d38d45` were released under MIT, and copies of those keep that license. Libraries keep their own licenses, which the build collects in `licenses.txt`.
 
 These are meal ideas, not medical or dietary advice.
 
