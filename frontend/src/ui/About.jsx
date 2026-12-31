@@ -11,7 +11,7 @@ export default function About() {
       <p className="lead">Tell it what you’d normally eat. It finds a plate with about the same protein, in amounts you can measure with a cup, a spoon or by counting.</p>
 
       <h2>Why every plate is plant-based</h2>
-      <p>On purpose. For most people, plants can match the protein they already eat, usually with more fiber and lower emissions, and no animal has to be raised or killed for it. You don’t have to call yourself anything to eat like this once, or often.</p>
+      <p>On purpose. For most people, plants can match the protein they already eat, usually with more fiber and lower emissions, and no animals needed. You don’t have to call yourself anything to eat like this once, or often.</p>
 
       <h2>How it picks</h2>
       <p>There are {USUALS.length} everyday meals to start from and {DISHES.length} kinds of dish to answer with. For each plate it tries every sensible combination of portions and keeps the one closest to your target. That’s arithmetic done on your device. No AI is involved.</p>
