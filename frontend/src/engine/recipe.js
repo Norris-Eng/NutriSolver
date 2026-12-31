@@ -15,15 +15,16 @@ function sauceParts(part, n, avoid) {
   });
 }
 
-const named = (rows) => rows.map((x) => `${x.amount} ${x.name}`);
+const named = (rows) => rows.map((x) => `${x.amount} ${lower(x.name)}`);
 
 /** "Stir together 1 tbsp peanut butter, … and a splash of warm water." */
 function sauceStep(part, n, avoid, pot) {
   const rows = named(sauceParts(part, n, avoid));
+  const late = part.late ? rows.splice(-part.late) : [];
   const cook = part.cook ?? 'Stir together {parts}.';
   // A tail that starts with "and" joins the list. One that starts with "with" follows it.
   const join = (items) => (part.tail?.startsWith('and ') ? `${items.join(', ')} ${part.tail}` : [list(items), part.tail].filter(Boolean).join(' '));
-  return cook.replace('{all}', join([...pot, ...rows])).replace('{parts}', join(rows)).replace('{pot}', list(pot));
+  return cook.replace('{all}', join([...pot, ...rows])).replace('{parts}', join(rows)).replace('{pot}', list(pot)).replace('{late}', list(late));
 }
 
 /**
@@ -38,7 +39,10 @@ export function stepsFor(plate, avoid = []) {
     const p = parts[slot];
     return `${phrase(p, plate.amounts[slot])}${p.cut ? ` (${p.cut})` : ''}`;
   };
-  if (dish.steps) return dish.steps((slot) => phrase(parts[slot], plate.amounts[slot]), parts);
+  if (dish.steps) {
+    const inside = (slot) => named(sauceParts(parts[slot], plate.amounts[slot], avoid));
+    return dish.steps({ say: (slot) => phrase(parts[slot], plate.amounts[slot]), p: parts, inside, list }).filter(Boolean);
+  }
 
   const steps = [], pot = [], cold = [];
   let sauce = [];
@@ -76,7 +80,7 @@ export function stepsFor(plate, avoid = []) {
     const raw = dish.pot.some((slot) => parts[slot]?.k === 'veg' && inPot(parts[slot]) && !parts[slot].leg);
     steps.splice(potAt, 0, `Stir in ${list(pot)} and ${raw ? 'cook until just tender, about 5 minutes' : 'heat through, about 3 minutes'}.`);
   }
-  if (dish.end) steps.push(dish.end({ sauce: list(sauce), cold: list(cold), all: (...more) => list([...cold, ...sauce, ...more]), say, p: parts }));
+  if (dish.end) steps.push(dish.end({ sauce: list(sauce), cold: list(cold), sauces: sauce, colds: cold, all: (...more) => list([...cold, ...sauce, ...more]), list, say, p: parts }));
   return steps.filter(Boolean);
 }
 

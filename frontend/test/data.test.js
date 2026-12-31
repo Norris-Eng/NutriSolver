@@ -33,12 +33,12 @@ test('nothing that can land on a plate comes from an animal', () => {
 });
 
 test('USDA calories agree with their own protein, fat and carbs', () => {
-  // Curry and chili powder are a third fiber, which carries few calories. Below about 25 calories,
-  // rounding and fruit acids swamp the sum.
-  const spices = [170924, 171319];
+  // Curry and chili powder are a third fiber, which carries few calories. Baking powder is mostly
+  // minerals. Below about 25 calories, rounding and fruit acids swamp the sum.
+  const odd = [170924, 171319, 172804];
   for (const [id, r] of Object.entries(USDA)) {
     const worked = 4 * r.p + 9 * r.f + 4 * r.c;
-    if (r.kcal <= 25 || spices.includes(Number(id))) continue;
+    if (r.kcal <= 25 || odd.includes(Number(id))) continue;
     assert.ok(Math.abs(worked - r.kcal) / r.kcal < 0.25, `${id} ${r.d}: ${r.kcal} vs ${worked.toFixed(0)}`);
   }
 });

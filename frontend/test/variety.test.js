@@ -15,6 +15,11 @@ test('tapping "Something else" keeps giving something else', () => {
   }
 });
 
+test('no two usual meals open with the same plate', () => {
+  const names = USUALS.map((u) => plateName(taps(u.id, 1)[0]));
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
 test('what people like comes up more, and what they don’t comes up less', () => {
   const uses = (taste) => {
     let n = 0;

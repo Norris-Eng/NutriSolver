@@ -1,5 +1,5 @@
 import { totalsFor, USUAL } from './suggest.js';
-import { list } from './words.js';
+import { cap, list } from './words.js';
 
 /** Sentences about a plate's numbers. Rounded the way a person would say them. */
 export const kcal = (n) => Math.round(n / 10) * 10;
@@ -26,6 +26,7 @@ export function compareLine(plate, usualId) {
     const cut = five((1 - now.co2 / was.co2) * 100);
     said.push(cut >= 10 ? `roughly ${cut}% lower emissions` : cut <= -10 ? `roughly ${-cut}% higher emissions` : 'similar emissions');
   }
-  const text = list(said);
-  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+  const text = `${cap(list(said))}.`;
+  const { s, plants } = USUAL[usualId];
+  return plants ? `${cap(s)} is already made from plants, so this one is about the protein. ${text}` : text;
 }

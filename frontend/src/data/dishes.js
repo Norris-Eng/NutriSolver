@@ -9,7 +9,9 @@
  *         be mentioned here without being an ingredient: anything else could hide an allergen
  * pot     parts that go into the pot together, unless they need browning first
  * end     the last step. sauce and cold arrive as ready-made text ("the peanut-lime sauce",
- *         "2 tbsp hemp hearts"); cold may be empty. all() lists cold, sauce and anything passed in
+ *         "2 tbsp hemp hearts"); cold may be empty. sauces and colds are the same, unjoined.
+ *         all() lists cold, sauce and anything passed in
+ * steps   every step, for dishes that don't cook part by part. inside(slot) lists what a mix is made of
  * name    uses .s (adjective: "white bean") and .w (after "with": "white beans")
  * rest    parts named in the line under the title, or a function of the parts
  *
@@ -36,17 +38,28 @@ const TOPPER = {
   pepitas: ['pumpkin-seeds', { s: 'pumpkin seed', w: 'pumpkin seeds' }],
 };
 
+const FRIES = [
+  ['potato', { w: 'oven fries', how: 'Cut {x} into fries, toss with the oil and salt, and roast at 425°F for 25 to 30 minutes.' }],
+  ['sweet-potato', { w: 'sweet potato fries', how: 'Cut {x} into fries, toss with the oil and salt, and roast at 425°F for 25 to 30 minutes.' }],
+];
+const TOFU_SLAB = { ...CRISPY, how: 'Cut {x} into a slab the size of the bun and fry it in the oil, 4 minutes a side.' };
+
+/** Sauces that make the dish what it is, so they go in its name and not in the line under it. */
+const TASTE = { bbq: 'BBQ ', buffalo: 'Buffalo ', 'spicy-mayo': 'spicy ', teriyaki: 'teriyaki ', 'sticky-orange': 'sticky orange ' };
+const taste = (p) => TASTE[p.sauce.id] ?? '';
+const unlessNamed = (rest) => (p) => rest.filter((slot) => slot !== 'sauce' || !taste(p));
+
 const isCaesar = (p) => p.sauce.id === 'caesar-dressing' && p.base.id === 'lettuce';
 
 export const DISHES = [
   {
     id: 'rice-bowl', art: 'bowl', oil: 1,
-    name: (p) => `${cap(p.protein.s)} ${p.base.s} bowl`, rest: ['veg', 'sauce', 'boost'],
+    name: (p) => `${cap(taste(p) + (taste(p) ? p.protein.s.replace('crispy ', '') : p.protein.s))} ${p.base.s} bowl`, rest: unlessNamed(['veg', 'sauce', 'boost']),
     slots: {
       base: [...RICES, 'couscous'],
       protein: [['tofu-sf', CRISPY], ['tofu-xf', CRISPY], 'tempeh', 'seitan', 'chickn', ['chickpeas', CRISPY_CHICKPEA], 'edamame', 'tofu-baked'],
       veg: ['broccoli', 'peppers', 'snap-peas', 'green-beans', 'mushrooms', 'cabbage', 'asparagus'],
-      sauce: ['peanut-lime', 'soy-ginger', 'teriyaki', 'hoisin-lime', 'tahini-lemon', 'soy-garlic'],
+      sauce: ['peanut-lime', 'soy-ginger', 'teriyaki', 'hoisin-lime', 'tahini-lemon', 'sticky-orange', 'soy-garlic'],
       boost: [extra('edamame'), 'peanuts', 'hemp', 'pumpkin-seeds'],
     },
     end: ({ sauce, cold }) => `Pile it all into a bowl${cold && ` with ${cold}`} and spoon over ${sauce}.`,
@@ -55,7 +68,7 @@ export const DISHES = [
     id: 'noodles', art: 'bowl', oil: 1,
     name: (p) => `${{ 'peanut-lime': 'Peanut-lime', 'soy-ginger': 'Soy-ginger', 'hoisin-lime': 'Sticky hoisin', 'soy-garlic': 'Soy-garlic' }[p.sauce.id]} noodles with ${p.protein.w}`, rest: ['veg', 'boost'],
     slots: {
-      base: ['rice-noodles', 'soba', ['ww-pasta', { n: 'Whole-wheat spaghetti' }]],
+      base: ['rice-noodles', 'soba', 'ramen-noodles', ['ww-pasta', { n: 'Whole-wheat spaghetti' }]],
       protein: [['tofu-sf', CRISPY], ['tofu-xf', CRISPY], 'tempeh', 'seitan', 'chickn', 'edamame'],
       veg: ['peppers', 'cabbage', 'snap-peas', 'broccoli', 'mushrooms', 'carrots'],
       sauce: ['peanut-lime', 'soy-ginger', 'hoisin-lime', 'soy-garlic'],
@@ -148,7 +161,7 @@ export const DISHES = [
       sauce: ['pb', 'almond-butter', 'flax', 'chia', TOPPER.hemp],
       boost: [['oats', { q: [0.25, 0.5], t: 0.25 }]],
     },
-    steps: (say, p) => [
+    steps: ({ say, p }) => [
       `Put ${say('base')}, ${say('protein')}, ${say('veg')} and ${say('sauce')} in a blender${p.boost ? ` with ${say('boost')}` : ''}.`,
       'Add a handful of ice and blend until smooth, about a minute.',
     ],
@@ -196,7 +209,7 @@ export const DISHES = [
   },
   {
     id: 'pasta', art: 'pasta', oil: 1,
-    name: (p) => (p.sauce.id !== 'marinara' ? `Creamy pasta with ${p.protein.w}`
+    name: (p) => (p.sauce.id !== 'marinara' ? `${p.sauce.id === 'lemon-garlic' ? 'Lemon-garlic' : 'Creamy'} pasta with ${p.protein.w}`
       : p.protein.id === 'lentils' ? 'Lentil bolognese'
         : ['tvp', 'ground'].includes(p.protein.id) ? 'Meatless bolognese' : `Marinara pasta with ${p.protein.w}`),
     rest: ['veg', 'boost'],
@@ -204,7 +217,7 @@ export const DISHES = [
       base: ['ww-pasta', 'pasta', 'lentil-pasta', 'chickpea-pasta'],
       protein: ['lentils', ['tvp', { w: 'savory crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil with garlic and oregano.' }], ['ground', { w: 'savory crumbles' }], 'white-beans', ['sausage', { q: [0.5, 1, 1.5, 2] }], ['tofu-xf', { s: 'golden tofu', how: 'Crumble {x} into the hot oil and fry until golden, about 8 minutes.' }], 'chickn', 'chickpeas'],
       veg: ['mushrooms', 'spinach', 'zucchini', 'broccoli', 'tomatoes', 'peppers'],
-      sauce: ['marinara', 'creamy-tofu', 'creamy-bean'],
+      sauce: ['marinara', 'creamy-tofu', 'creamy-bean', 'lemon-garlic'],
       boost: ['nooch', 'hemp', 'peas', 'walnuts'],
     },
     pot: ['protein'],
@@ -240,12 +253,12 @@ export const DISHES = [
   },
   {
     id: 'sandwich', art: 'open', oil: 0,
-    name: (p) => `${cap(p.protein.s)} ${{ bread: 'sandwich', pita: 'pita', 'tortilla-flour': 'wrap', bagel: 'bagel' }[p.base.id]}`, rest: ['veg', 'sauce', 'boost'], labels: { boost: 'On the side' },
+    name: (p) => `${cap(p.protein.s)} ${{ bread: 'sandwich', pita: 'pita', 'tortilla-flour': 'wrap', bagel: 'bagel', roll: 'sub' }[p.base.id]}`, rest: ['veg', 'sauce', 'boost'], labels: { boost: 'On the side' },
     slots: {
-      base: ['bread', 'pita', 'tortilla-flour', 'bagel'],
+      base: ['bread', 'pita', 'tortilla-flour', 'roll', 'bagel'],
       protein: ['tofu-baked', ['chickpeas', SMASHED_CHICKPEA], ['tempeh', { ...SMOKY_TEMPEH, oil: 1 }], ['chickn', { oil: 1 }], ['seitan', { oil: 1 }]],
       veg: ['salad', 'cucumber', ['spinach', { q: [1, 2], t: 1, how: 'Add {x}, raw.' }], 'cabbage'],
-      sauce: ['hummus', 'vegan-mayo', ['avocado', { cut: 'mashed' }], 'maple-mustard', 'tahini-lemon'],
+      sauce: ['hummus', 'vegan-mayo', ['avocado', { cut: 'mashed' }], 'maple-mustard', 'garlic-yogurt', 'tahini-lemon', 'spicy-mayo'],
       boost: [extra('edamame', { how: 'Microwave {x} with salt for the side, 2 minutes.' }), ['soy-yogurt', { q: [0.5, 0.75], t: 0.5, how: 'Have {x} on the side.' }]],
     },
     end: ({ sauce, cold, p }) => `Spread the ${p.base.id === 'tortilla-flour' ? 'tortilla' : p.base.s} with ${sauce}. Layer on ${[!p.protein.cold || p.protein.how ? `the ${p.protein.w}` : '', cold].filter(Boolean).join(' and ')}, then ${p.base.id === 'tortilla-flour' ? 'roll it up' : 'cut it in half'}.`,
@@ -256,14 +269,10 @@ export const DISHES = [
     labels: { base: 'Bun', protein: 'Patty', veg: 'Toppings', side: 'Side', boost: 'Extra side' },
     slots: {
       base: ['bun'],
-      protein: ['patty', 'bean-patty', ['tofu-sf', { ...CRISPY, how: 'Cut {x} into a slab the size of the bun and fry it in the oil, 4 minutes a side.' }], ['tempeh', SMOKY_TEMPEH]],
+      protein: ['patty', 'bean-patty', ['tofu-sf', TOFU_SLAB], ['tempeh', SMOKY_TEMPEH]],
       veg: ['salad', 'cabbage', 'mushrooms'],
       sauce: ['ketchup-mustard', 'vegan-mayo', 'bbq', 'avocado'],
-      side: [
-        ['potato', { w: 'oven fries', how: 'Cut {x} into fries, toss with the oil and salt, and roast at 425°F for 25 to 30 minutes.' }],
-        ['sweet-potato', { w: 'sweet potato fries', how: 'Cut {x} into fries, toss with the oil and salt, and roast at 425°F for 25 to 30 minutes.' }],
-        'corn', 'broccoli',
-      ],
+      side: [...FRIES, 'corn', 'broccoli'],
       boost: [extra('edamame')],
     },
     order: ['side', 'protein', 'base', 'veg', 'sauce', 'boost'],
@@ -284,12 +293,12 @@ export const DISHES = [
   },
   {
     id: 'sheet-pan', art: 'tray', oil: 2,
-    name: (p) => `Sheet-pan ${p.protein.w} and ${p.base.s}`, rest: ['veg', 'sauce', 'boost'],
+    name: (p) => `Sheet-pan ${taste(p)}${p.protein.w} and ${p.base.s}`, rest: unlessNamed(['veg', 'sauce', 'boost']),
     slots: {
       base: ['potato', 'sweet-potato'],
       protein: ['sausage', ['tofu-sf', CRISPY], ['tofu-xf', CRISPY], 'seitan', 'tempeh', 'chickn', ['chickpeas', { ...CRISPY_CHICKPEA, how: 'Rinse {x}, pat dry, and add for the last 20 minutes.' }]],
       veg: ['broccoli', 'brussels-sprouts', 'green-beans', 'peppers', 'cauliflower', 'asparagus'],
-      sauce: ['maple-mustard', 'bbq', 'tahini-lemon', 'garlic-yogurt'],
+      sauce: ['maple-mustard', 'bbq', 'tahini-lemon', 'garlic-yogurt', 'buffalo'],
       boost: [extra('white-beans', { how: 'Rinse {x} and add for the last 5 minutes.' }), extra('edamame', { how: 'Add {x} for the last 5 minutes.' }), 'hemp', 'pumpkin-seeds'],
     },
     how: { protein: 'Add {x}, cut into bite-size pieces, for the last 15 to 20 minutes.', veg: 'Add {x} for the last 15 minutes.' },
@@ -339,6 +348,113 @@ export const DISHES = [
       boost: [extra('edamame', { q: [0.25, 0.5], how: 'Microwave {x} with salt, 2 minutes.' }), 'walnuts', 'peanuts', 'pumpkin-seeds'],
     },
     end: ({ cold }) => `Set it out with ${cold}.`,
+  },
+  {
+    id: 'pancakes', art: 'stack', oil: 1,
+    name: (p) => `${cap(p.veg.s)} oat pancakes`, rest: ['sauce', 'protein', 'boost'], labels: { base: 'Batter', veg: 'Fruit', sauce: 'On top', boost: 'On the side' },
+    slots: {
+      base: ['oat-pancakes', 'oat-pancakes-pea'],
+      protein: [['pea-protein', { q: [0.5, 1, 1.5], t: 0.5 }], ['soy-yogurt', { q: [0.5, 0.75, 1], t: 0.5 }], ['hemp', { q: [2, 3], t: 2 }]],
+      veg: ['blueberries', 'banana', 'strawberries', 'apple', 'mango'],
+      sauce: ['maple-top', 'pb', 'almond-butter', 'walnuts', 'chia'],
+      boost: [['sausage', { q: [0.5, 1], t: 1 }], ['soy-milk', { q: [0.5, 1], t: 1 }], ['pea-milk', { q: [0.5, 1], t: 1 }]],
+    },
+    steps: ({ say, p, inside, list }) => {
+      const stirred = p.protein.id === 'soy-yogurt' ? [] : [say('protein')];
+      return [
+        `Blend ${list([...inside('base'), ...stirred])} with cinnamon and a pinch of salt, then let it sit for 5 minutes.`,
+        p.boost?.id === 'sausage' && `Brown ${say('boost')} in a second pan, about 8 minutes.`,
+        `Heat the oil in a non-stick pan and fry ${say('base').split(' ')[0]} small pancakes, about 2 minutes a side.`,
+        `Top with ${list([say('veg'), ...(stirred.length ? [] : [say('protein')]), say('sauce')])}.${p.boost && p.boost.id !== 'sausage' ? ` Have ${say('boost')} with it.` : ''}`,
+      ];
+    },
+  },
+  {
+    id: 'melt', art: 'wedges', oil: 1,
+    name: (p) => `${cap(p.protein.s)} ${p.base.id === 'bread' ? 'melt' : 'quesadilla'}`, rest: ['veg', 'side', 'sauce', 'boost'], labels: { side: 'Melty part', sauce: 'To dip' },
+    slots: {
+      base: [['tortilla-flour', { how: '' }], ['tortilla-corn', { how: '' }], ['bread', { q: [2], t: 2, how: '' }]],
+      protein: ['black-beans', ['tvp', SMOKY_CRUMBLE], ['tempeh', SMOKY_TEMPEH], 'chickn', 'pinto-beans', ['ground', SMOKY_GROUND], ['tofu-baked', { q: [1, 1.5, 2], t: 1.5 }]],
+      veg: ['peppers', ['spinach', { how: 'Wilt {x} in the pan, a minute or so.' }], 'corn', 'mushrooms', 'tomatoes'],
+      side: ['hummus', 'vegan-cheese'],
+      sauce: ['salsa', ['avocado', { cut: 'mashed' }], ['marinara', { q: [0.25, 0.5], t: 0.5 }], 'lime-crema'],
+      boost: ['nooch', extra('black-beans', { how: 'Rinse {x} and warm them through.' }), extra('edamame', { how: 'Microwave {x} with salt for the side, 2 minutes.' }), 'pumpkin-seeds'],
+    },
+    order: ['protein', 'veg', 'boost', 'sauce', 'base', 'side'],
+    end: ({ sauce, colds, say, p, list }) => {
+      const inside = list([...[p.protein, p.veg, p.boost?.id === 'black-beans' && p.boost].filter((x) => x && !(x.cold && !x.how)).map((x) => `the ${x.w}`), ...colds]);
+      const dip = `and dip in ${sauce || `the ${p.sauce.w}`}`;
+      return p.base.id === 'bread' ? `Build a sandwich on ${say('base')} with ${inside}. Fry until crisp, 3 minutes a side with a lid on, cut it up ${dip}.`
+        : `Fill ${say('base')} with ${inside}, and fold over. Fry until crisp, 2 to 3 minutes a side, cut into wedges ${dip}.`;
+    },
+  },
+  {
+    id: 'ramen', art: 'soup', oil: 1,
+    name: (p) => `${{ 'miso-broth': 'Miso', 'peanut-broth': 'Spicy peanut', 'ginger-broth': 'Ginger-lime' }[p.sauce.id]} ${p.base.id === 'ramen-noodles' ? 'ramen' : 'noodle soup'} with ${p.protein.w}`, rest: ['veg', 'boost'], labels: { sauce: 'Broth' },
+    slots: {
+      base: ['ramen-noodles', 'rice-noodles', 'soba'],
+      protein: [['tofu-sf', CRISPY], ['tofu-xf', CRISPY], 'edamame', 'tempeh', 'chickn', 'seitan', 'tofu-baked'],
+      veg: ['mushrooms', 'spinach', 'corn', 'cabbage', 'broccoli', 'carrots', 'snap-peas'],
+      sauce: ['miso-broth', 'peanut-broth', 'ginger-broth'],
+      boost: [extra('edamame'), 'peanuts', 'hemp'],
+    },
+    order: ['base', 'protein', 'veg', 'boost', 'sauce'],
+    pot: ['protein', 'veg', 'boost'],
+    end: ({ colds, p, list }) => {
+      const top = list([...(p.protein.pan ? [`the ${p.protein.w}`] : []), ...colds]);
+      return `Ladle it over the noodles${top && ` and top with ${top}`}.`;
+    },
+  },
+  {
+    id: 'sushi-bowl', art: 'bowl', oil: 0,
+    name: (p) => `${cap(p.protein.s)} sushi bowl`, rest: ['veg', 'side', 'sauce', 'boost'], labels: { side: 'Avocado or mango' },
+    slots: {
+      base: ['white-rice', 'brown-rice', 'quinoa'],
+      protein: ['tofu-baked', 'edamame', ['tofu-sf', { ...CRISPY, oil: 1 }], ['tofu-xf', { ...CRISPY, oil: 1 }], ['tempeh', { oil: 1 }], ['chickn', { oil: 1 }]],
+      veg: ['cucumber', 'raw-carrots', 'cabbage', ['snap-peas', { how: 'Slice {x}. They’re good raw.' }]],
+      side: ['avocado', 'mango'],
+      sauce: ['spicy-mayo', 'soy-ginger', 'soy-garlic', 'teriyaki'],
+      boost: [extra('edamame'), 'hemp'],
+    },
+    end: ({ sauce, colds, p, list }) => `Lay ${list([...[p.protein, p.veg, p.boost].filter((x) => x && !(x.cold && !x.how)).map((x) => `the ${x.w}`), ...colds])} over the ${p.base.s}, and drizzle with ${sauce}.`,
+  },
+  {
+    id: 'hot-sandwich', art: 'burger', oil: 1,
+    name: (p) => {
+      const what = p.protein.id === 'sausage' ? `${p.protein.s} in a ${p.base.s}` : ['tvp', 'ground', 'lentils'].includes(p.protein.id) ? 'sloppy joe' : `${p.protein.s} ${p.base.id === 'roll' ? 'sub' : 'sandwich'}`;
+      return `${cap(taste(p) + what)} with ${p.side.w}`;
+    },
+    rest: unlessNamed(['veg', 'sauce', 'boost']), labels: { base: 'Bun', veg: 'Toppings', side: 'Side', boost: 'Extra side' },
+    slots: {
+      base: ['bun', 'roll'],
+      protein: [['chickn', { s: 'crispy chick’n' }], ['tofu-sf', TOFU_SLAB], ['seitan', { how: 'Slice {x} thin and brown it in the oil, 4 to 5 minutes.' }], ['tempeh', SMOKY_TEMPEH], ['tvp', SMOKY_CRUMBLE], 'sausage', ['tofu-xf', TOFU_SLAB], ['ground', SMOKY_GROUND], ['lentils', { how: 'Warm {x} with chili powder and salt.' }]],
+      veg: ['cabbage', 'salad', 'peppers', 'cucumber', 'mushrooms'],
+      sauce: ['bbq', 'vegan-mayo', 'buffalo', 'spicy-mayo', 'garlic-yogurt', 'ketchup-mustard'],
+      side: [...FRIES, 'corn', 'green-beans', 'broccoli'],
+      boost: [extra('edamame', { how: 'Microwave {x} with salt for the side, 2 minutes.' })],
+    },
+    order: ['side', 'boost', 'protein', 'base', 'veg', 'sauce'],
+    end: ({ sauce, sauces, colds, p, list }) => {
+      const inside = [...(p.veg.cold ? [] : [`the ${p.veg.w}`]), ...colds];
+      const tossed = ['bbq', 'buffalo'].includes(p.sauce.id) && p.protein.id !== 'sausage';
+      return tossed ? `Toss the ${p.protein.w} with ${sauce}, then pile it into the ${p.base.s} with ${list(inside)}.` : `Pile the ${p.protein.w} into the ${p.base.s} with ${list([...inside, ...sauces])}.`;
+    },
+  },
+  {
+    id: 'mash', art: 'dinner', oil: 2,
+    name: (p) => `${cap(p.protein.w)} and ${p.base.s}`, rest: ['veg', 'sauce', 'boost'],
+    slots: {
+      base: [
+        ['potato', { s: 'mash', m: 20, how: 'Cube {x} and boil until soft, about 12 minutes. Mash with half the oil, salt and a splash of the water.' }],
+        ['sweet-potato', { s: 'sweet potato mash', m: 20, how: 'Cube {x} and boil until soft, about 12 minutes. Mash with half the oil, salt and a splash of the water.' }],
+      ],
+      protein: ['sausage', 'seitan', ['tvp', { w: 'savory crumbles', how: 'Cover {x} with the same amount of hot broth for 5 minutes, then brown it in the oil with garlic and thyme.' }], 'tempeh', ['tofu-sf', CRISPY], ['lentils', { how: 'Warm {x} with thyme, salt and pepper.' }], ['tofu-xf', CRISPY], 'chickn'],
+      veg: ['green-beans', 'peas-carrots', 'broccoli', 'brussels-sprouts', ['kale', { how: 'Cook {x} with a splash of water until soft. It starts as two big handfuls raw.' }], 'mushrooms', 'carrots'],
+      sauce: ['gravy', 'maple-mustard', 'bbq'],
+      boost: [['peas', { how: 'Microwave {x}, 2 minutes from frozen.' }], 'nooch', extra('white-beans', { how: 'Rinse {x} and warm them through.' }), extra('edamame'), 'hemp'],
+    },
+    order: ['base', 'protein', 'veg', 'boost', 'sauce'],
+    end: ({ sauce, cold }) => `Spoon out the mash, set everything else beside it, and pour over ${sauce}${cold && `. Top with ${cold}`}.`,
   },
 ];
 
