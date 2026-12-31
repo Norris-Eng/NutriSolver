@@ -49,7 +49,7 @@ legacy/azure           the original Azure version, kept for reference
 - Nutrition: U.S. Department of Agriculture, Agricultural Research Service, [FoodData Central](https://fdc.nal.usda.gov/) (public domain). Each food in `foods.js` carries the id of its record.
 - Emissions: Poore and Nemecek (2018), processed by [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), CC BY 4.0. These are world averages, good for comparing two plates and not for accounting.
 - Typeface: [Gabarito](https://github.com/naipefoundry/gabarito), SIL Open Font License 1.1.
-- Code: MIT, see [LICENSE](LICENSE).
+- Code: all rights reserved, see [LICENSE](LICENSE). Versions up to `0d38d45` were released under MIT, and copies of those keep that license.
 
 These are meal ideas, not medical or dietary advice.
 
