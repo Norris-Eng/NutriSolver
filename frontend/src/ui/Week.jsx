@@ -5,6 +5,7 @@ import { reportText } from '../engine/talk.js';
 import { emptyWeek, listText, measure, shoppingList } from '../engine/week.js';
 import { list } from '../engine/words.js';
 import { CopyButton, Page, ShareButton } from './bits.jsx';
+import { AddCard } from './HomeScreen.jsx';
 import WeekPlates from './WeekPlates.jsx';
 
 export default function Week({ session, act }) {
@@ -35,6 +36,7 @@ export default function Week({ session, act }) {
       {arrived && week.passed.length > 0 && <p className="aside" role="status">{week.passed.length === 1 ? 'One plate had something you leave out, so it’s been changed.' : `${week.passed.length} plates had something you leave out, so they’ve been changed.`}</p>}
       <WeekPlates key={round} week={week} ctx={ctx} edit={(change, name = '') => act.go(editWeek, change, name)} onCook={start} saved={state.saved} />
       {plates.length > 0 && <Shopping plates={plates} week={week} state={state} act={act} />}
+      {week.link && <AddCard session={session} act={act} ready />}
       {week.from && made > 0 && <Report week={week} plates={plates} settings={settings} />}
       <div className="actions">
         {plates.length > 0 && <ShareButton title="A week of meals" url={linkTo(weekHash(week.plates))} copy="Copy a link to this week">Share this week</ShareButton>}

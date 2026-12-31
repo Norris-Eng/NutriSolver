@@ -1,6 +1,6 @@
 import { DISHES } from '../data/dishes.js';
 import { USUALS } from '../data/usuals.js';
-import { HOME_SCREEN, PREVIEW } from '../config.js';
+import { PREVIEW } from '../config.js';
 import { Page } from './bits.jsx';
 
 const Out = ({ to, children }) => <a href={to} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -30,11 +30,12 @@ export default function About() {
 
       <h2>What it isn’t</h2>
       <p>Medical advice. If you have kidney disease, diabetes, a history of disordered eating, or you’re pregnant, talk to a dietitian who knows you before changing much.</p>
+      <p>Sized for children. The ideas can work for a family, but the amounts are for an adult. For a child who eats only plants, <Out to="https://pmc.ncbi.nlm.nih.gov/articles/PMC12580465/">European pediatric guidance</Out> calls for a B12 supplement and regular check-ins with a doctor and a dietitian.</p>
 
       <h2>What it knows about you</h2>
       <p>What you pick, save and set up stays on this device. There are no accounts, ads or trackers. If someone sends you a plate or a week, it travels inside the link, and they can’t see what you do with it.</p>
       {!PREVIEW && <p>GitHub hosts this page and <Out to="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitors’ IP addresses</Out> for security.</p>}
-      <p>On an iPhone, {HOME_SCREEN}</p>
+      <p>On an iPhone, Safari clears a site’s data after 7 days without a visit. A copy on your Home Screen isn’t affected, and the <a href="#plates">Saved</a> page there shows how to add one.</p>
       {!PREVIEW && <p className="small">Built with open-source software and the Gabarito typeface. <a href="./licenses.txt">Their licenses</a></p>}
     </Page>
   );

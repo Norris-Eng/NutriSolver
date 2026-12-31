@@ -10,6 +10,7 @@ import Make from './ui/Make.jsx';
 import Saved from './ui/Saved.jsx';
 import Setup from './ui/Setup.jsx';
 import Week from './ui/Week.jsx';
+import { wayToAdd } from './ui/install.js';
 
 const VIEWS = { home: Home, make: Make, week: Week, kitchen: Kitchen, plates: Saved, setup: Setup, coach: Coach, about: About };
 
@@ -29,6 +30,7 @@ function browserStorage() {
  * On the first page, and on a week that came in a link, the address carries that link or the coach's
  * setup, and nothing else. That way it all comes along when someone adds the app to a Home Screen,
  * where it starts with empty storage. A shared plate is taken out, or it would come back on every reload.
+ * Saved does the same on an iPhone, because it explains how, and an icon opens where it was added.
  *
  * Two pages can then have the same address, so the history entry says which one it is.
  */
@@ -74,7 +76,7 @@ export default function App({ storage = browserStorage(), hash = window.location
   }, [place]);
 
   useEffect(() => {
-    if (!mine && (view === 'home' || (view === 'week' && state.week?.link))) tidyAddress(view, state);
+    if (!mine && (view === 'home' || (view === 'week' && state.week?.link) || (view === 'plates' && wayToAdd() === 'steps'))) tidyAddress(view, state);
   }, [view, state, mine]);
 
   // The browser's own bar takes the color of whatever is at the top of the page.

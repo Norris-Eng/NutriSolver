@@ -49,6 +49,36 @@ test('the first page asks one question, shows a plate and says it is made from p
   assert.match(text, /Every plate here is made from plants, on purpose\./);
 });
 
+/** Draws a page as an iPhone would, in a browser tab or from the Home Screen. */
+function onIPhone(fromHomeScreen, draw) {
+  Object.defineProperty(navigator, 'standalone', { value: fromHomeScreen, configurable: true });
+  try {
+    return words(draw());
+  } finally {
+    delete navigator.standalone;
+  }
+}
+
+test('an iPhone is told once how to add this to the Home Screen, and Saved keeps the steps', () => {
+  const back = { days: ['2026-12-30'] };
+  const card = /Add this to your Home Screen It opens like an app, even offline\. Show me how/;
+  const steps = /Tap Share .* Add to Home Screen .* Open as Web App/;
+  assert.match(onIPhone(false, () => show('', back)), card);
+  assert.match(onIPhone(false, () => show('#plates', back)), steps);
+  assert.doesNotMatch(onIPhone(false, () => show('', null)), /Home Screen/, 'not before someone has looked around');
+  assert.doesNotMatch(onIPhone(false, () => show('', { ...back, asked: true })), /Home Screen/, 'not twice');
+  assert.match(onIPhone(false, () => show('#plates', { asked: true })), steps);
+  // A week that came in a link goes with the icon. One planned here wouldn't, so there the page stays quiet.
+  const link = `#${coachHash(dana, plates)}`;
+  assert.match(onIPhone(false, () => show(link, null)), card);
+  assert.doesNotMatch(onIPhone(false, () => show('#week', back)), /Home Screen/);
+  // Opened from the Home Screen, or on a computer, there's nothing to say.
+  for (const hash of ['', '#plates', link]) {
+    assert.doesNotMatch(onIPhone(true, () => show(hash, back)), /Home Screen/, hash);
+    assert.doesNotMatch(words(show(hash, back)), /Home Screen/, hash);
+  }
+});
+
 test('hiding the numbers hides all of them', () => {
   for (const hash of ['', '#make', '#week']) assert.doesNotMatch(words(show(hash, states['numbers hidden'])), /\d+ g\b|calorie|\bkg\b/i, hash);
 });

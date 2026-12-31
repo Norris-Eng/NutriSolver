@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import { fieldOf } from '../art/fields.js';
-import { HOME_SCREEN } from '../config.js';
 import { contextOf, forget, reopen } from '../engine/session.js';
 import { myNumbers } from '../engine/store.js';
 import { refit } from '../engine/suggest.js';
 import { plateLine, plateName } from '../engine/words.js';
 import { CopyButton, Icon, Page, PlateArt } from './bits.jsx';
-
-/**
- * Safari clears a site's storage after 7 days without a visit. Home Screen apps are exempt, but start
- * with storage of their own (webkit.org/tracking-prevention), so the time to move is early.
- */
-const iphoneTab = () => typeof navigator !== 'undefined' && navigator.standalone === false;
+import { AddPanel } from './HomeScreen.jsx';
 
 export default function Saved({ session, act }) {
   const { state } = session;
@@ -44,12 +38,7 @@ export default function Saved({ session, act }) {
           );
         })}
       </ul>
-      {iphoneTab() && (
-        <section className="panel">
-          <h2>Add this to your Home Screen</h2>
-          <p>{HOME_SCREEN}</p>
-        </section>
-      )}
+      <AddPanel />
       {state.days.length > 0 && (
         <section className="panel">
           <h2>Helping test this?</h2>

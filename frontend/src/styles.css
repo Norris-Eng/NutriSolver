@@ -153,6 +153,16 @@ small { font-size: 14px; color: var(--muted); }
 .next-text b { font-size: 19px; font-weight: 750; letter-spacing: -.01em; }
 .next-text span { font-size: 16px; }
 
+.to-home { display: grid; grid-template-columns: 1fr auto; margin: 8px 0 6px; border-radius: 20px; background: var(--soft); }
+.page .to-home { margin-top: 26px; }
+.to-home-open { padding: 14px 0 14px 18px; }
+.to-home-close { display: grid; place-items: center; width: 48px; height: 48px; }
+.to-home > :is(ol, p) { grid-column: 1 / -1; margin: 2px 18px 12px; }
+.to-home .steps, .panel .steps { gap: 12px; }
+.to-home .steps li, .panel .steps li { grid-template-columns: 28px 1fr; font-size: 17px; }
+.to-home .steps li::before, .panel .steps li::before { font-size: 20px; line-height: 1.18; }
+.steps .icon { display: inline-block; vertical-align: -.2em; }
+
 /* ---------- comparison ---------- */
 .compare { margin-top: 30px; }
 .compare h2 { font-size: 22px; line-height: 1.15; font-weight: 750; letter-spacing: -.01em; }
@@ -312,7 +322,7 @@ input[aria-invalid='true'] { border-color: var(--danger); }
   .said { padding: 8px 36px 34px; }
   .sheet { margin: 0; border-radius: 0; padding: 40px clamp(36px, 6vw, 92px) 0; display: flex; flex-direction: column; }
   .rows { max-width: 720px; }
-  .compare, .foot, .aside { max-width: 720px; }
+  .compare, .foot, .aside, .to-home { max-width: 720px; }
   .bar { margin: auto calc(-1 * clamp(36px, 6vw, 92px)) 0; padding-inline: clamp(36px, 6vw, 92px); }
   .bar .first, .bar .second { max-width: 260px; }
   dialog { margin: auto; border-radius: 28px; }
