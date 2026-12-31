@@ -1,0 +1,33 @@
+import { DISHES } from '../data/dishes.js';
+import { USUALS } from '../data/usuals.js';
+import { Page } from './bits.jsx';
+
+const Out = ({ to, children }) => <a href={to} target="_blank" rel="noopener noreferrer">{children}</a>;
+
+export default function About() {
+  return (
+    <Page title="How this works" className="prose">
+      <p className="lead">Tell it what you’d normally eat. It finds a plate with about the same protein, in amounts you can measure with a cup, a spoon or by counting.</p>
+
+      <h2>Why every plate is plant-based</h2>
+      <p>On purpose. For most people, plants can match the protein they already eat, usually with more fiber and lower emissions, and no animal has to be raised or killed for it. You don’t have to call yourself anything to eat like this once, or often.</p>
+
+      <h2>How it picks</h2>
+      <p>There are {USUALS.length} everyday meals to start from and {DISHES.length} kinds of dish to answer with. For each plate it tries every sensible combination of portions and keeps the one closest to your target. That’s arithmetic done on your device. No AI is involved.</p>
+      <p>Plates often come out 50 to 150 calories higher than the meal they match, because beans and tofu bring some carbs or fat along with their protein. The comparison under each plate shows it either way.</p>
+
+      <h2>Where the numbers come from</h2>
+      <p>Nutrition is from the U.S. Department of Agriculture’s <Out to="https://fdc.nal.usda.gov/">FoodData Central</Out>. Real food varies: treat grams as close and calories as roughly right.</p>
+      <p>Emissions are world averages from Poore and Nemecek (2018), through <Out to="https://ourworldindata.org/environmental-impacts-of-food">Our World in Data</Out> (CC BY). Beef uses their lower, dairy-herd figure, and cooking oil is left out on both sides. Good enough to compare two plates, not to do your accounts.</p>
+
+      <h2>If you eat this way all the time</h2>
+      <p>Take vitamin B12. Plant foods don’t naturally contain it and you can’t do without it. Fortified foods or a supplement cover it, and the <Out to="https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/">National Institutes of Health</Out> explains how much. If beans are new to you, build up over a couple of weeks so your stomach can keep up.</p>
+
+      <h2>What it isn’t</h2>
+      <p>Medical advice. If you have kidney disease, diabetes, a history of disordered eating, or you’re pregnant, talk to a dietitian who knows you before changing much.</p>
+
+      <h2>What it knows about you</h2>
+      <p>Nothing leaves this device. There are no accounts, ads or trackers. On an iPhone, Safari clears a site’s data after 7 days without a visit. The Home Screen version isn’t affected, but it starts its own list, so add it early.</p>
+    </Page>
+  );
+}
