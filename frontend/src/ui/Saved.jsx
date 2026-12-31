@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fieldOf } from '../art/fields.js';
+import { HOME_SCREEN } from '../config.js';
 import { contextOf, forget, reopen } from '../engine/session.js';
 import { myNumbers } from '../engine/store.js';
 import { refit } from '../engine/suggest.js';
@@ -27,7 +28,7 @@ export default function Saved({ session, act }) {
   return (
     <Page title="Saved">
       {!state.saved.length && <p className="lead">Nothing here yet. Plates you make or save show up here, ready to make again.</p>}
-      {state.saved.length > 0 && <p className="lead">Kept on this device only.{iphoneTab() && ' Safari clears a site’s data after 7 days without a visit. To keep a longer list, add this app to your Home Screen and save plates there: it starts its own list.'}</p>}
+      {state.saved.length > 0 && <p className="lead">Kept on this device only.</p>}
       <p className="aside" role="status">{note}</p>
       <ul className="saved">
         {state.saved.map((x) => {
@@ -43,6 +44,12 @@ export default function Saved({ session, act }) {
           );
         })}
       </ul>
+      {iphoneTab() && (
+        <section className="panel">
+          <h2>Add this to your Home Screen</h2>
+          <p>{HOME_SCREEN}</p>
+        </section>
+      )}
       {state.days.length > 0 && (
         <section className="panel">
           <h2>Helping test this?</h2>
