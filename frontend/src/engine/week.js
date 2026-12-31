@@ -127,7 +127,7 @@ export function usualDinners(state, count = 4) {
   return [...new Set([...own.filter(dinner), ...DINNERS, ...USUALS.map((u) => u.id).filter(dinner)])].slice(0, count);
 }
 
-export const emptyWeek = () => ({ plates: [], got: [], passed: [], from: '', link: '' });
+export const emptyWeek = () => ({ plates: [], got: [], passed: [], from: '', link: '', used: false });
 
 const others = (week, at, ctx) => measure(week.plates.filter((_, i) => i !== at), ctx).filter(Boolean);
 const put = (week, at, plate) => ({ ...week, plates: week.plates.map((p, i) => (i === at ? plate : p)) });

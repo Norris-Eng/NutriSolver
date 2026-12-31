@@ -90,5 +90,5 @@ test('joining a coach sets protein and size, and can add to what is left out but
 
 test('the numbers a tester can send are readable and contain nothing personal', () => {
   const state = madePlate(swappedFor(openedOn(clean(null), '2027-01-04'), 'tempeh', 'seitan'), 'chicken-rice', plate);
-  assert.equal(myNumbers(state), 'Days opened: 1\nPlates made: 1\nDifferent plates kept: 1\nMade more than once: 0\nMost swapped away: Tempeh (1)');
+  assert.equal(myNumbers(state), 'Days opened: 1\nPlates made: 1\nWeeks shopped or cooked from: 0\nDifferent plates kept: 1\nMade more than once: 0\nMost swapped away: Tempeh (1)');
 });

@@ -25,7 +25,7 @@ function cleanWeek(w) {
   if (!Array.isArray(w?.plates)) return null;
   return {
     plates: plates(w.plates, weekPlate, MOST), got: listOf(w.got, isShelf), passed: plates(w.passed, cleanPlate, 12),
-    from: typeof w.from === 'string' ? w.from.slice(0, LIMITS.name) : '', link: typeof w.link === 'string' && /^[cw]-[a-z2-7-]+$/.test(w.link) ? w.link : '',
+    from: typeof w.from === 'string' ? w.from.slice(0, LIMITS.name) : '', link: typeof w.link === 'string' && /^[cw]-[a-z2-7-]+$/.test(w.link) ? w.link : '', used: w.used === true,
   };
 }
 
@@ -57,6 +57,7 @@ export function clean(raw) {
     opened: listOf(raw?.opened, (x) => typeof x === 'string' && /^[a-z0-9]{1,7}$/.test(x)).slice(-12),
     days: listOf(raw?.days, (x) => /^\d{4}-\d\d-\d\d$/.test(x)).slice(-120),
     made: whole(raw?.made, 0, 99999, 0),
+    weeks: whole(raw?.weeks, 0, 9999, 0),
     swapped: tally(raw?.swapped, 0, 9999),
   };
 }
@@ -111,11 +112,15 @@ export function togglePlate(state, usual, plate) {
 /** The same plate in this week, if it's there. */
 const inWeek = (state, plate, change) => state.week && { ...state.week, plates: state.week.plates.map((p) => (samePlate(p, plate) ? { ...p, ...change } : p)) };
 
+/** A week counts once, when something on its list is checked off or a plate in it is made. Opening the page plans one, so that alone says nothing. */
+export const weekUsed = (state) => (state.week.used ? state : { ...state, weeks: state.weeks + 1, week: { ...state.week, used: true } });
+
 /** Made it. Keeps the plate, counts it, and marks it in the week. */
 export function madePlate(state, usual, plate) {
   const old = state.saved.find((x) => samePlate(x, plate));
   const entry = old ? { ...old, made: old.made + 1 } : { ...cleanPlate({ ...plate, usual }), made: 1 };
-  return { ...state, made: state.made + 1, saved: [entry, ...state.saved.filter((x) => x !== old)], week: inWeek(state, plate, { done: true }) };
+  const next = { ...state, made: state.made + 1, saved: [entry, ...state.saved.filter((x) => x !== old)], week: inWeek(state, plate, { done: true }) };
+  return state.week?.plates.some((p) => samePlate(p, plate)) ? weekUsed(next) : next;
 }
 
 /** "Would you have it again?" moves the protein most, since that is what people mean by it. */
@@ -147,6 +152,7 @@ export function myNumbers(state) {
   return [
     `Days opened: ${state.days.length}`,
     `Plates made: ${state.made}`,
+    `Weeks shopped or cooked from: ${state.weeks}`,
     `Different plates kept: ${state.saved.length}`,
     `Made more than once: ${state.saved.filter((x) => x.made > 1).length}`,
     `Most swapped away: ${top.join(', ') || 'nothing yet'}`,
