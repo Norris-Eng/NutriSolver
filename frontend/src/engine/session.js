@@ -1,6 +1,6 @@
 import { coachHash, markOf, readHash } from './link.js';
 import { cleanPlate, samePlate } from './plate.js';
-import { clean, joinCoach, madePlate, openedOn, rated, swappedFor, togglePlate } from './store.js';
+import { clean, joinCoach, madePlate, openedOn, rated, swappedFor, togglePlate, weekUsed } from './store.js';
 import { missingFrom, refit, suggest, USUAL } from './suggest.js';
 import { addPlate, emptyWeek, kitchenAfter, measure, mend, plan, usualDinners } from './week.js';
 
@@ -199,7 +199,8 @@ export function check(session, id) {
   const { got } = state.week;
   const off = got.includes(id) || state.have.includes(id);
   const without = (list) => list.filter((x) => x !== id);
-  return { ...session, state: { ...state, have: off ? without(state.have) : [...state.have, id], week: { ...state.week, got: off ? without(got) : [...got, id] } } };
+  const next = { ...state, have: off ? without(state.have) : [...state.have, id], week: { ...state.week, got: off ? without(got) : [...got, id] } };
+  return { ...session, state: off ? next : weekUsed(next) };
 }
 
 /** Opens one of the week's plates to cook, in the number planned. */

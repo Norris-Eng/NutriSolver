@@ -231,6 +231,28 @@ test('a shared plate opens as sent, unless it holds something you leave out', ()
   assert.equal(begin(clean(null), '#c-broken', evening).notice, 'broken');
 });
 
+test('a week counts once, and only when something from it is bought or cooked', () => {
+  let session = begin(clean(null), '#week', evening);
+  assert.equal(session.state.weeks, 0, 'opening the page plans a week, which says nothing about anyone using it');
+  const [first, second] = shoppingList(measure(session.state.week.plates, weekContext(session))).rows;
+  session = check(session, first.id);
+  session = check(editWeek(session, (w) => remove(w, 0), 'removed', 2), second.id);
+  session = made(cook(session, 0, 3));
+  assert.equal(session.state.weeks, 1);
+
+  // A new week starts at nothing, taking it back changes nothing, and neither does a reload.
+  const next = nextWeek(session, 4);
+  assert.equal(next.state.weeks, 1);
+  assert.equal(check(undoWeek(next), 'maple').state.weeks, 1);
+  assert.equal(made(cook(begin(roundTrip(session), '#week', at(1)), 0, 5)).state.weeks, 1);
+  assert.equal(made(cook(next, 0, 5)).state.weeks, 2);
+
+  // Neither does saying something isn't at home after all, or cooking a plate that isn't in the week.
+  const stocked = begin(clean({ have: ['soy-sauce'] }), '#week', evening);
+  assert.equal(check(stocked, 'soy-sauce').state.weeks, 0);
+  assert.equal(made(choose(begin(clean({ week: { plates: danasWeek() } }), '', evening), 'pancakes', 6)).state.weeks, 0);
+});
+
 test('plates can be kept, made, rated and opened again', () => {
   let session = begin(clean(null), '', evening);
   session = rate(made(keep(session)), true);
