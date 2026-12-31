@@ -1,6 +1,5 @@
 # NutriSolver: Azure Serverless Architecture
 
-![License](https://img.shields.io/badge/license-MIT-green)
 
 An infrastructure-first demonstration of a modular, serverless application deployed on Azure.
 
