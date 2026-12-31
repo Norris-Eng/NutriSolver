@@ -1,0 +1,6 @@
+{
+  // For hosting the built site on Cloudflare. It only serves files: nothing runs there.
+  "name": "nutrisolver",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

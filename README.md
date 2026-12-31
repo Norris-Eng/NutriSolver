@@ -14,7 +14,13 @@ npm run dev
 
 `npm test` runs the checks, `npm run lint` lints, and `npm run build` writes the site to `frontend/dist`. Those files can be served from any static host, at any path.
 
-To put it on GitHub Pages: set **Settings → Pages → Source** to **GitHub Actions**, then run the **Publish to GitHub Pages** workflow from the **Actions** tab. Nothing is published until someone runs it. If the site ever moves, two things name its home: the picture's address in `frontend/index.html` and the sentence about GitHub on the About page.
+## Put it online
+
+**GitHub Pages:** set **Settings → Pages → Source** to **GitHub Actions**, then run the **Publish to GitHub Pages** workflow from the **Actions** tab. Nothing is published until someone runs it.
+
+**Cloudflare:** `frontend/wrangler.jsonc` is all it needs. Connect the repository under **Workers & Pages** with `frontend` as the root directory and `npm run build` as the build command, and every merge to `main` goes live. `npx wrangler deploy --dry-run` in `frontend` rehearses it without sending anything.
+
+If the site moves, two things name its home: the picture's address in `frontend/index.html` and the sentence about GitHub on the About page. What people saved stays behind at the old address, because browsers keep it per site.
 
 ## Why it works this way
 
@@ -25,6 +31,8 @@ To put it on GitHub Pages: set **Settings → Pages → Source** to **GitHub Act
 - **Dishes are templates of parts that belong together.** Any swap still makes a meal.
 - **A week is planned as a whole.** Plates are picked to share ingredients and to use up what won't keep, and still answer the meal they stand in for. Over 240 random weeks of four dinners, that took the shopping list from 19 or 20 things to about 12.
 - **The comparison shows the unflattering numbers too.** Matching protein with beans and tofu often costs 50 to 150 more calories, and the page says so.
+- **Detail waits to be asked for.** The first page shows protein, calories and minutes. Carbs, fats, sodium, iron and calcium are one tap further, and one setting turns every number off.
+- **A dislike changes as little as possible.** Rule out a food from the plate it's on, and only that part of the dish changes. If a long list of dislikes leaves nothing to suggest, the app bends and says so. It never bends on allergens.
 
 ## Where things are
 
@@ -37,7 +45,9 @@ frontend/test          checks for all of the above
 legacy/azure           the original Azure version, kept for reference
 ```
 
-**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, say how it's sold in `packs.js`, and run `node scripts/usda-snapshot.mjs` to fetch its numbers. If its cooking line mentions something it doesn't list, like a squeeze of lime, name that in `also`, so it reaches the recipe and the shopping list. Then add its id to the **end** of the list in `codes.js`: links store foods by their place in that list, so changing the order would break every link already sent. The same goes for new dishes and usual meals. The tests will say what's missing.
+**To add a food**, give it an entry in `foods.js` with its USDA id, add the id to the options of the dishes it suits in `dishes.js`, draw it in `art/foods.js`, say how it's sold in `packs.js`, add it to a group in `KINDS` if people would rule it out by a plainer name ("beans"), and run `node scripts/usda-snapshot.mjs` to fetch its numbers. If its cooking line mentions something it doesn't list, like a squeeze of lime, name that in `also`, so it reaches the recipe and the shopping list. Then add its id to the **end** of the list in `codes.js`: links store foods by their place in that list, so changing the order would break every link already sent. The same goes for new dishes and usual meals. The tests will say what's missing.
+
+**To change the address people write to**, change `CONTACT` in `frontend/src/config.js`.
 
 **To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`.
 
