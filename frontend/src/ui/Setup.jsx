@@ -25,8 +25,8 @@ export default function Setup({ session, act }) {
 
       <section className="panel">
         <h2>Do you train people?</h2>
-        <p>Make a link that opens this under your name, with their protein target set and a week of meals if you like.</p>
-        <a className="quiet" href="#coach">Make a client link</a>
+        <p>Make one link that opens this under your name for all of them, with a week of meals if you like.</p>
+        <a className="quiet" href="#coach">Make your link</a>
       </section>
 
       <div className="actions">

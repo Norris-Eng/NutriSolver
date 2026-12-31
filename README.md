@@ -43,7 +43,9 @@ legacy/azure           the original Azure version, kept for reference
 
 ## Links for coaches
 
-`#coach` makes a link that opens the app with a name, a protein target, foods to leave out, a short note and a link to the coach's own page. It can carry a week of plates too, and then it opens on that week and its shopping list. Clients can copy a short summary of how the week went and send it back themselves.
+`#coach` makes a link that opens the app under a coach's name, with a short note and a link to their own page. It can carry a week of plates too, and then it opens on that week and its shopping list. Clients can copy a short summary of how the week went and send it back themselves.
+
+It is meant as one link for all of a coach's clients, who adjust it for themselves. It can set a protein target, a plate size and foods to leave out, but starts with none of them: the [American Council on Exercise](https://www.acefitness.org/resources/pros/expert-articles/6248/nutrition-scope-of-practice-what-you-can-do-as-a-personal-trainer/), for one, tells trainers not to make individual recommendations or give clients specific meal plans, and state rules differ.
 
 Everything is inside the link. Nothing is stored anywhere, and anyone who has the link can read what's in it, so it's no place for a client's name or health details.
 

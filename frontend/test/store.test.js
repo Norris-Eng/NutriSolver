@@ -73,6 +73,13 @@ test('ratings and swaps change taste a little at a time, within limits', () => {
   assert.equal(isSaved(rated(togglePlate(clean(null), 'chicken-rice', plate), plate, false), plate), false);
 });
 
+test('a coach who sets no targets leaves everyone with their own, and none are set to begin with', () => {
+  const { desk } = clean(null);
+  assert.deepEqual([desk.protein, desk.size, desk.avoid], [null, 'match', []]);
+  const { settings } = joinCoach(setSettings(clean(null), { protein: 45, size: 'big' }), { ...desk, name: 'Dana' });
+  assert.deepEqual([settings.protein, settings.size], [45, 'big']);
+});
+
 test('joining a coach sets protein and size, and can add to what is left out but never take away', () => {
   const state = joinCoach(setSettings(clean(null), { avoid: ['peanut'], protein: 25 }), { name: 'Dana', protein: 35, size: 'regular', avoid: ['soy'] });
   assert.equal(state.settings.protein, 35);

@@ -43,21 +43,21 @@ export default function Coach({ session, act }) {
   };
   return (
     <Page title="For trainers and coaches" back="#setup" backText="Back to setup">
-      <p className="lead">Clients open your link and get plates that hit your protein target, under your name. Add a week of meals and they get the shopping list too. No accounts on either side.</p>
+      <p className="lead">One link for all your clients. It opens on plates under your name, and they swap whatever they like. Add a week of meals and they get the shopping list too. No accounts on either side.</p>
       <form className="form" onSubmit={(e) => e.preventDefault()}>
         <label>Your name, as clients know you<input value={desk.name} maxLength={LIMITS.name} autoComplete="name" onChange={(e) => set({ name: e.target.value })} /></label>
         <label><span>Your booking or social page <small>(optional)</small></span><input value={desk.url} maxLength={LIMITS.url} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="yourname.com" aria-invalid={Boolean(badUrl)} aria-describedby="url-note" onChange={(e) => set({ url: e.target.value })} /></label>
         <p id="url-note" className="field-note">{badUrl ? 'That doesn’t look like a secure (https) web address, so it’s left out of the link.' : ''}</p>
-        <Choice legend="Protein on each plate" options={proteins(desk.protein)} value={desk.protein} onChange={(protein) => set({ protein })} />
+        <Choice legend="Protein on each plate" options={proteins(desk.protein)} value={desk.protein} onChange={(protein) => set({ protein })} note="“Match the meal” goes by what each person normally eats. Clients can change this for themselves." />
         <Choice legend="Calories on each plate" options={SIZES} value={desk.size} onChange={(size) => set({ size })} />
-        <LeaveOut avoid={desk.avoid} onChange={leaveOut} note="Added to whatever they leave out themselves. It travels in the link, without saying who it’s for." />
+        <LeaveOut avoid={desk.avoid} onChange={leaveOut} note="For everyone who opens the link. Clients add their own in Setup." />
         <label><span>A line for them to read <small>(optional)</small></span><input value={desk.note} maxLength={LIMITS.note} placeholder="Two of these a week is a great start" onChange={(e) => set({ note: e.target.value })} /></label>
       </form>
 
       <section className="their-week">
         <h2>A week of meals <small>(optional)</small></h2>
-        {!week && <p>Start with four dinners picked to share ingredients, then change whatever you like. Plates measure themselves to the target above.</p>}
-        {!week && <button type="button" className="quiet" onClick={start}>Plan their week</button>}
+        {!week && <p>Four dinners picked to share ingredients, for everyone who opens your link. Change whatever you like now, and they can do the same later.</p>}
+        {!week && <button type="button" className="quiet" onClick={start}>Plan a week to share</button>}
         {week && (
           <>
             <WeekPlates week={week} ctx={ctx} edit={edit} whose="their" saved={session.state.saved} />
@@ -69,6 +69,12 @@ export default function Coach({ session, act }) {
         )}
       </section>
 
+      <section className="panel">
+        <h2>Before you send it</h2>
+        <p>Share one week of ideas with everyone, rather than a plan for each client. What you’re allowed to advise depends on your certification and your state. The American Council on Exercise, for one, <a href="https://www.acefitness.org/resources/pros/expert-articles/6248/nutrition-scope-of-practice-what-you-can-do-as-a-personal-trainer/" target="_blank" rel="noopener noreferrer">tells trainers not to</a> make individual recommendations or give clients specific meal plans.</p>
+        <p>Anyone with the link can read what’s in it, so leave client names and health details out.</p>
+      </section>
+
       <section className="panel link">
         <h2>Your link</h2>
         {plates.length > 0 && <p>{plates.length === 1 ? 'One meal' : `${plates.length} meals`} and a shopping list of {rows.length} things go with it.</p>}
@@ -77,7 +83,7 @@ export default function Coach({ session, act }) {
         {name && !PREVIEW && <><QR text={linkTo(hash)} /><CopyButton text={linkTo(hash)} className="first" done="Link copied">Copy link</CopyButton></>}
         {name && <button type="button" className="quiet" onClick={tryIt}>See what clients see</button>}
       </section>
-      <p className="small">Everything above stays on this device for the next client, except what you send. These are meal ideas, not prescriptions, and what you’re allowed to advise depends on your certification and where you work. Anyone with the link can read what’s in it, so leave client names and health details out.</p>
+      <p className="small">Everything above stays on this device, except what you send.</p>
     </Page>
   );
 }

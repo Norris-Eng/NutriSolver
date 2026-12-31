@@ -29,8 +29,8 @@ function cleanWeek(w) {
   };
 }
 
-/** What a coach fills in to make client links. It stays put, so the next client takes less typing. */
-export const cleanDesk = (d) => ({ ...cleanCoach({ protein: 35, ...d }), week: cleanWeek(d?.week) });
+/** What a coach fills in to make their link. It stays put, so next week's takes less typing. */
+export const cleanDesk = (d) => ({ ...cleanCoach(d), week: cleanWeek(d?.week) });
 
 /** Turns whatever was in storage, however old or damaged, into a state the app can use. */
 export function clean(raw) {
@@ -136,9 +136,9 @@ export const leaveCoach = (state) => ({ ...state, coach: null, week: state.week 
  */
 export function joinCoach(state, coach) {
   const c = cleanCoach(coach);
-  const { protein, avoid } = state.settings;
-  // The old week's link would bring its own coach back, so it goes.
-  return { ...state, coach: c, week: state.week && { ...state.week, link: '' }, settings: { ...state.settings, protein: c.protein ?? protein, size: c.size, avoid: [...new Set([...avoid, ...c.avoid])] } };
+  const { protein, size, avoid } = state.settings;
+  // The old week's link would bring its own coach back, so it goes. A target the coach leaves open stays this person's own.
+  return { ...state, coach: c, week: state.week && { ...state.week, link: '' }, settings: { ...state.settings, protein: c.protein ?? protein, size: c.size === 'match' ? size : c.size, avoid: [...new Set([...avoid, ...c.avoid])] } };
 }
 
 /** The pilot's only analytics: a few lines a tester can choose to copy and send. */
