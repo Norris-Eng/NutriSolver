@@ -220,3 +220,5 @@ export const made = (session) => remember(session, madePlate(session.state, sess
 export const rate = (session, again) => remember(session, rated(session.state, plateOf(session), again));
 export const forget = (session, saved) => remember(session, { ...session.state, saved: session.state.saved.filter((x) => x !== saved) });
 export const dismiss = (session) => ({ ...session, notice: null });
+/** They've seen how to put this on their Home Screen, or said no. */
+export const asked = (session) => remember(session, { ...session.state, asked: true });

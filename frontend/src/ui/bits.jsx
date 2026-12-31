@@ -14,6 +14,7 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   close: 'M6 6l12 12M18 6 6 18',
+  share: 'M12 15V3m0 0L8 7m4-4 4 4M8 11H5v10h14V11h-3',
 };
 export function Icon({ name, size = 20 }) {
   return (

@@ -58,6 +58,7 @@ export function clean(raw) {
     days: listOf(raw?.days, (x) => /^\d{4}-\d\d-\d\d$/.test(x)).slice(-120),
     made: whole(raw?.made, 0, 99999, 0),
     weeks: whole(raw?.weeks, 0, 9999, 0),
+    asked: raw?.asked === true,
     swapped: tally(raw?.swapped, 0, 9999),
   };
 }

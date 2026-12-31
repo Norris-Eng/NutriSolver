@@ -9,6 +9,7 @@ import { missingFrom, totalsFor, USUAL } from '../engine/suggest.js';
 import { compareLine, kcal, proteinLine } from '../engine/talk.js';
 import { list, lower, plateLine, plateName } from '../engine/words.js';
 import { Icon, PlateArt } from './bits.jsx';
+import { AddCard } from './HomeScreen.jsx';
 import MealSheet from './MealSheet.jsx';
 import Rows from './Rows.jsx';
 
@@ -35,6 +36,7 @@ export default function Home({ session, act, remembers }) {
         </div>
       </section>
       <section className="sheet" aria-label="This plate in detail">
+        <AddCard key={`add${session.turn}`} session={session} act={act} />
         <Rows key={session.turn} plate={plate} ctx={contextOf(session)} changed={session.changed} onSwap={(slot, option) => act.go(swap, slot, option)} />
         <Needs session={session} />
         <NextUp week={state.week} avoid={avoid} />
