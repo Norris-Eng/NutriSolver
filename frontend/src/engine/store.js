@@ -10,7 +10,7 @@ import { MOST } from './week.js';
  * Everything the app remembers. It lives in this browser and is never sent anywhere.
  * These are plain functions over a plain object, so they can be tested without a browser.
  */
-const KEY = 'nutrisolver.1';
+const KEY = 'nutrisolver.1'; // the app's first name. Changing it would lose what everyone has saved
 export const SIZES = ['match', 'light', 'regular', 'big'];
 /** How much of the arithmetic to show: none of it, protein and calories, or everything. */
 export const NUMBERS = ['none', 'main', 'all'];

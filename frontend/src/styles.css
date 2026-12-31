@@ -362,6 +362,7 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 }
 
 @media (max-width: 374px) {
+  .mark { font-size: 17px; }
   .top nav a { padding-inline: 6px; font-size: 15px; }
   .bar .first, .bar .second { font-size: 17px; }
   .line-item { grid-template-columns: 74px 1fr auto; gap: 10px; font-size: 17px; }

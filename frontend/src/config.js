@@ -1,5 +1,5 @@
 /** The name shown in the app. Changing it here changes it everywhere except index.html and the manifest. */
-export const NAME = 'NutriSolver';
+export const NAME = 'Your New Usual';
 
 /** Where people can write to whoever runs this. It's shown in the app, so it's public. */
 export const CONTACT = 'christian@norrisarchitectures.com';

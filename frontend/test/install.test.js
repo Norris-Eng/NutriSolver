@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
+import { NAME } from '../src/config.js';
 import { add, watch, wayToAdd } from '../src/ui/install.js';
 import config from '../vite.config.js';
 
@@ -49,6 +50,16 @@ test('a computer, an unknown phone and the installed app are left alone', () => 
   installed = false;
   agent = 'Something else';
   assert.equal(wayToAdd(), null);
+});
+
+test('the page and its icon carry the name the app uses', () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const page = read('index.html');
+  assert.match(page, new RegExp(`<title>${NAME}</title>`));
+  assert.match(page, new RegExp(`og:site_name" content="${NAME}"`));
+  const icon = JSON.parse(read('public/manifest.webmanifest'));
+  assert.equal(icon.name, NAME);
+  assert.ok(NAME.endsWith(icon.short_name) && icon.short_name.length <= 12, 'phones cut off a longer name under the icon');
 });
 
 test('the build writes both manifests, and lists each file for offline use once', () => {

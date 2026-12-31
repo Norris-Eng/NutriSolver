@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
-import { CONTACT } from '../src/config.js';
+import { CONTACT, NAME } from '../src/config.js';
 import { FOODS } from '../src/data/foods.js';
 import { coachHash } from '../src/engine/link.js';
 import { kindOf } from '../src/engine/nutrition.js';
@@ -118,7 +118,7 @@ test('there is a way to write to someone, with a note started and nothing person
   assert.equal(about.pathname, CONTACT);
   assert.ok(words(show('#about', null)).includes(CONTACT), 'and it can be read and copied, for anyone without an email app');
   const [meal] = links('', null);
-  assert.deepEqual([meal.pathname, meal.searchParams.get('subject'), meal.searchParams.get('body')], [CONTACT, 'NutriSolver: a meal to add', 'I’d normally eat: ']);
+  assert.deepEqual([meal.pathname, meal.searchParams.get('subject'), meal.searchParams.get('body')], [CONTACT, `${NAME}: a meal to add`, 'I’d normally eat: ']);
   const [numbers] = links('#plates', { days: ['2027-01-04'], made: 2, coach: dana });
   assert.match(numbers.searchParams.get('body'), /^Days opened: \d+\r\nPlates made: 2\r\n[\s\S]*What I’d change: $/);
   assert.doesNotMatch(numbers.href, /Dana/);

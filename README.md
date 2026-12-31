@@ -1,4 +1,4 @@
-# NutriSolver
+# Your New Usual
 
 **Your usual, matched.** Tap the meal you'd normally eat and get a plant-based plate with about the same protein, measured in cups, spoons and blocks. Swap any part in one tap and the rest re-measures itself. Or plan a week of plates that share ingredients, with one shopping list for all of them.
 
@@ -49,7 +49,7 @@ legacy/azure           the original Azure version, kept for reference
 
 **To change the address people write to**, change `CONTACT` in `frontend/src/config.js`.
 
-**To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`.
+**To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`. It started out as NutriSolver, and three things nobody sees still say so, because something depends on each: this repository (its GitHub Pages address, and every link sent from there), the project name in `frontend/wrangler.jsonc` (it has to match Cloudflare's) and the key that saved plates are stored under.
 
 ## Links for coaches
 
