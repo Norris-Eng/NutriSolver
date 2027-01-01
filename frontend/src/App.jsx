@@ -84,7 +84,7 @@ export default function App({ storage = browserStorage(), hash = window.location
     let current = true;
     pack(state).then((packed) => current && tidyAddress(view, state, packed));
     return () => { current = false; };
-  }, [view, state, mine, carrying]);
+  }, [place, view, state, mine, carrying]); // "place" because a tap on the app's name changes the address and nothing else
 
   // The browser's own bar takes the color of whatever is at the top of the page.
   useEffect(() => {
