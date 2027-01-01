@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Your New Usual</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Links sent from the old address still get their picture. No canonical link, for the reason in ../index.html. -->
+    <meta property="og:title" content="Your usual, matched" />
+    <meta property="og:description" content="Tap what you’d normally eat. Get a plate made from plants with about the same protein, and swap any part in one tap." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Your New Usual" />
+    <meta property="og:image" content="https://yournewusual.com/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Three plant-based plates from above: a burger with fries, a crispy tofu rice bowl, and tacos." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#8fd0f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#134867" media="(prefers-color-scheme: dark)" />
+    <style>
+      :root { color-scheme: light dark; --field: #8fd0f5; --ink: #1b1a18; --paper: #ffffff; }
+      @media (prefers-color-scheme: dark) { :root { --field: #134867; --ink: #ffffff; --paper: #161513; } }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--field); color: var(--ink); font: 19px/1.45 system-ui, sans-serif; }
+      main { box-sizing: border-box; max-width: 460px; padding: max(32px, env(safe-area-inset-top)) 28px 32px; animation: show .2s 1s both; }
+      h1 { margin: 0; font-size: 32px; line-height: 1.15; text-wrap: balance; }
+      a { display: inline-block; margin: 8px 0; padding: 14px 22px; border-radius: 18px; background: var(--ink); color: var(--paper); font-weight: 700; text-decoration: none; }
+      .icon main { animation: none; }
+      html:not(.icon) .then { display: none; }
+      @keyframes show { from { opacity: 0; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>NutriSolver is now Your New Usual</h1>
+      <p>It’s the same app with a new name and address. What you’ve saved comes with you.</p>
+      <a href="https://yournewusual.com/">Open Your New Usual</a>
+      <p class="then">Once you’re there, add it to your Home Screen again. The Saved page shows how. Then you can delete this icon.</p>
+    </main>
+    <script>
+      /*
+       * This page is all that's left at the app's first address. It sends people on with everything they
+       * saved here, because browsers keep that per address, and with the link they came for. Both travel
+       * after the "#", which browsers never send to a server. src/engine/move.js takes it from there.
+       *
+       * An icon on a Home Screen stays on this address for good, so there it explains instead.
+       */
+      const icon = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      let packed = '';
+      try {
+        const saved = localStorage.getItem('nutrisolver.1');
+        const text = btoa(Array.from(new TextEncoder().encode(saved ?? ''), (b) => String.fromCharCode(b)).join(''));
+        if (saved) packed = `${icon ? 'i' : 'm'}-${text.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.`;
+      } catch { /* storage is blocked, so there's nothing to bring */ }
+      const link = document.querySelector('a');
+      const rest = packed + location.hash.slice(1);
+      if (rest) link.href += `#${rest}`;
+      // The app's own copy may still open here without a connection. This replaces it with this page.
+      navigator.serviceWorker?.getRegistration().then((app) => app?.update()).catch(() => {});
+      if (icon) document.documentElement.className = 'icon';
+      else location.replace(link.href);
+    </script>
+  </body>
+</html>
