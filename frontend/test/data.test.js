@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DISH, DISHES, SLOT_LABELS } from '../src/data/dishes.js';
 import { EMISSIONS } from '../src/data/emissions.js';
-import { ALLERGENS, FOODS, SHELVES, STARTER } from '../src/data/foods.js';
+import { ALLERGENS, FOODS, KINDS, SHELVES, STARTER } from '../src/data/foods.js';
 import { USDA } from '../src/data/usda.generated.js';
 import { MEALS, USUALS } from '../src/data/usuals.js';
 import { frac, optionsFor, part } from '../src/engine/words.js';
@@ -30,6 +30,11 @@ test('nothing that can land on a plate comes from an animal', () => {
   }
   const eaten = new Set(USUALS.flatMap((u) => u.items).filter(([, , co2]) => ['beef', 'pork', 'poultry', 'fish', 'eggs', 'milk', 'cheese'].some((x) => co2?.[x])).map(([id]) => id));
   for (const [name, f] of foods) assert.ok(!recordsOf(f).some((id) => eaten.has(id)), name);
+});
+
+test('what stands in for meat or cheese says to look for “vegan” on the pack', () => {
+  // Some U.S. brands of each have egg or milk in them, and “plant-based” on the front doesn't rule that out.
+  for (const id of [...KINDS.meats[1], 'bean-patty', 'vegan-cheese']) assert.match(FOODS[id].check ?? '', /“vegan”/, id);
 });
 
 test('USDA calories agree with their own protein, fat and carbs', () => {

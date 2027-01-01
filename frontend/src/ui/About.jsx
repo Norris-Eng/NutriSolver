@@ -23,6 +23,7 @@ export default function About() {
 
       <h2>Where the numbers come from</h2>
       <p>Nutrition is from the U.S. Department of Agriculture’s <Out to="https://fdc.nal.usda.gov/">FoodData Central</Out>. Real food varies: treat grams as close and calories as roughly right.</p>
+      <p>The label warnings come from U.S. labels in the same database. Even “plant-based” on the front doesn’t rule out egg or milk, and recipes change, so trust the label in your hand.</p>
       <p>Salt you add yourself isn’t counted, for either plate. Broth and teriyaki are counted as the low-sodium kind, because regular ones have two to five times the salt. Sugar isn’t listed, because USDA has no added-sugar figure for most of these foods.</p>
       <p>Iron from plants is harder to absorb, so the <Out to="https://ods.od.nih.gov/factsheets/Iron-Consumer/">National Institutes of Health</Out> says people who don’t eat meat need almost twice as much. Vitamin C on the same plate helps: peppers, broccoli, tomatoes or a squeeze of lemon.</p>
       <p>Emissions are world averages from Poore and Nemecek (2018), through <Out to="https://ourworldindata.org/environmental-impacts-of-food">Our World in Data</Out> (CC BY). Beef uses their lower, dairy-herd figure, and cooking oil is left out on both sides. Good enough to compare two plates, not to do your accounts. Most plates come out well below the meal they match. The exceptions are mostly things with little meat or cheese in them to begin with, like pancakes or a PB&amp;J, where the plate brings a lot more protein.</p>

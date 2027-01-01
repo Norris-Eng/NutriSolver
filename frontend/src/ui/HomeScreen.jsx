@@ -63,8 +63,8 @@ export function AddPanel({ act }) {
 /**
  * From Apple's guides for iOS 26 (three dots) and 27 (three lines). The Home Screen version starts with
  * storage of its own (webkit.org/tracking-prevention) at the address it was added from, so while these
- * are on screen, and only then, the address carries what's saved. That part is from the manifest standard
- * and hasn't been seen on a real iPhone yet, hence "should".
+ * are on screen, and only then, the address carries what's saved. That part is from the manifest standard,
+ * and one real phone has confirmed it so far, hence "should".
  */
 function Steps({ carry }) {
   useEffect(() => {
