@@ -77,4 +77,5 @@ test('the build writes both manifests, and lists each file for offline use once'
   assert.deepEqual(files.toSorted(), [...new Set(files)].toSorted(), 'a browser refuses the whole list over one repeat');
   for (const name of ['./', 'assets/index-1.js', 'manifest.webmanifest', 'installable.webmanifest']) assert.ok(files.includes(name), name);
   assert.ok(!files.includes('_headers'), 'the host keeps that one to itself, and one missing file spoils the list');
+  assert.deepEqual(files.slice(1), files.slice(1).toSorted(), 'in another order it counts as a new version, and phones fetch everything again');
 });
