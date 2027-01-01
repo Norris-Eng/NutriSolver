@@ -15,7 +15,8 @@
  * co2    commodity in emissions.js -> kg of it per kg served
  * m      minutes to get ready
  * leg    soy, pea or bean protein: carries the lysine that wheat gluten and grains are short of
- * check  a label warning worth reading out, usually hidden egg, milk or fish
+ * check  a label warning worth reading out, usually hidden egg, milk or fish. How common those are comes
+ *        from counting the U.S. labels in USDA's file of branded foods, October 2026
  * pan    needs its own turn in the pan       cold  goes on as it is     cut  prep, when listed cold
  * how    one line of cooking. {x} becomes "1 cup broccoli" or "2 medium potatoes", {d} the dry amount
  * also   what that line calls for besides the food itself, for the shopping list
@@ -81,27 +82,27 @@ export const FOODS = {
   },
   chickn: {
     n: 'Chick’n strips', s: 'chick’n', k: 'protein', u: 'oz', g: 28.35, q: [2, 3, 4, 5, 6], t: 4,
-    fdc: 2422259, a: ['soy', 'gluten'], co2: { tofu: 1.05 }, m: 9, leg: 1, pricey: 1, buy: 'Plant-based chick’n strips, frozen',
+    fdc: 2422259, a: ['soy', 'gluten'], co2: { tofu: 1.05 }, m: 9, leg: 1, pricey: 1, buy: 'Plant-based chick’n strips, frozen', check: 'Some use egg or milk, so look for “vegan”.',
     how: 'Pan-fry {x} in the oil until browned, about 8 minutes from frozen.', pan: 1,
   },
   ground: {
     n: 'Plant-based ground', s: 'plant-based ground', k: 'protein', u: 'oz', g: 28.35, q: [2, 3, 4, 5, 6], t: 4,
-    fdc: 2663629, a: [], co2: { tofu: 1.1 }, m: 8, leg: 1, pricey: 1, buy: 'Plant-based ground (Beyond or similar)', check: 'Some brands are soy- or wheat-based.',
+    fdc: 2663629, a: [], co2: { tofu: 1.1 }, m: 8, leg: 1, pricey: 1, buy: 'Plant-based ground (Beyond or similar)', check: 'Some use egg or milk, so look for “vegan”. Some are soy- or wheat-based.',
     how: 'Break up {x} in a hot pan and brown it, 6 to 8 minutes.', pan: 1,
   },
   patty: {
     n: 'Plant-based burger patty', s: 'plant-based burger', k: 'protein', u: '', pl: 'Plant-based burger patties', g: 113, q: [1, 2], t: 1,
-    fdc: 2367272, a: [], co2: { tofu: 1.1 }, m: 9, leg: 1, pricey: 1, buy: 'Plant-based burger patties (Beyond or similar)', check: 'Some brands are soy- or wheat-based.',
+    fdc: 2367272, a: [], co2: { tofu: 1.1 }, m: 9, leg: 1, pricey: 1, buy: 'Plant-based burger patties (Beyond or similar)', check: 'Some use egg or milk, so look for “vegan”. Some are soy- or wheat-based.',
     how: 'Fry {x}, 4 minutes a side.',
   },
   'bean-patty': {
     n: 'Black bean patty', s: 'black bean burger', k: 'protein', u: '', pl: 'Black bean patties', g: 113, q: [1, 2], t: 1,
-    fdc: 2640363, a: ['soy', 'gluten'], co2: { pulses: 1 }, m: 10, leg: 1, buy: 'Black bean burger patties, frozen', check: 'Look for “vegan” on the box. Some veggie burgers contain egg or cheese.',
+    fdc: 2640363, a: ['soy', 'gluten'], co2: { pulses: 1 }, m: 10, leg: 1, buy: 'Black bean burger patties, frozen', check: 'Some use egg or milk, so look for “vegan”.',
     how: 'Fry {x} from frozen, 4 to 5 minutes a side.',
   },
   sausage: {
     n: 'Plant-based sausage', s: 'plant-based sausage', k: 'protein', u: 'link', g: 76, q: [1, 1.5, 2], t: 1,
-    fdc: 2369355, a: [], co2: { tofu: 1.35 }, m: 10, leg: 1, pricey: 1, buy: 'Plant-based sausages (Beyond or similar)', check: 'Many brands are wheat- or soy-based, and a few use egg.',
+    fdc: 2369355, a: [], co2: { tofu: 1.35 }, m: 10, leg: 1, pricey: 1, buy: 'Plant-based sausages (Beyond or similar)', check: 'Some use egg or milk, so look for “vegan”. Many are wheat- or soy-based.',
     how: 'Brown {x}, turning, about 8 minutes, then slice.', pan: 1,
   },
   'pea-protein': {
@@ -113,12 +114,12 @@ export const FOODS = {
     n: 'Soy yogurt', s: 'soy yogurt', k: 'protein', ...CUP, g: 245, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1,
     fdc: 2707444, a: ['soy'], co2: { soymilk: 1.3 }, m: 1, leg: 1, buy: 'Plain soy yogurt', check: 'Some plant yogurts are cashew-, almond- or coconut-based.', cold: 1,
   },
-  'black-beans': { ...BEANS, n: 'Black beans', s: 'black bean', fdc: 2644285, fiber: 2707363, buy: 'Canned black beans', how: 'Rinse {x} and warm them with cumin and salt.', cut: 'rinsed' },
-  'pinto-beans': { ...BEANS, n: 'Pinto beans', s: 'pinto bean', fdc: 2644292, fiber: 2707375, buy: 'Canned pinto beans', how: 'Rinse {x} and warm them with cumin and salt.', cut: 'rinsed' },
+  'black-beans': { ...BEANS, n: 'Black beans', s: 'black bean', fdc: 2644285, fiber: 2707363, buy: 'Canned black beans', check: 'Buy plain ones. Some seasoned ones have bacon or chicken fat.', how: 'Rinse {x} and warm them with cumin and salt.', cut: 'rinsed' },
+  'pinto-beans': { ...BEANS, n: 'Pinto beans', s: 'pinto bean', fdc: 2644292, fiber: 2707375, buy: 'Canned pinto beans', check: 'Buy plain ones. Some seasoned ones have bacon or beef fat.', how: 'Rinse {x} and warm them with cumin and salt.', cut: 'rinsed' },
   'kidney-beans': { ...BEANS, n: 'Kidney beans', s: 'kidney bean', fdc: 2644289, fiber: 2707383, buy: 'Canned kidney beans', cold: 1, cut: 'rinsed' },
   'white-beans': { ...BEANS, n: 'White beans', s: 'white bean', fdc: 2644286, fiber: 2707357, buy: 'Canned white beans', cold: 1, cut: 'rinsed' },
   chickpeas: { ...BEANS, n: 'Chickpeas', s: 'chickpea', fdc: 2644288, fiber: 2707418, buy: 'Canned chickpeas', cold: 1, cut: 'rinsed' },
-  lentils: { ...BEANS, n: 'Cooked lentils', s: 'lentil', w: 'lentils', g: 198, fdc: 172421, buy: 'Lentils, canned or in a pouch', cold: 1 },
+  lentils: { ...BEANS, n: 'Cooked lentils', s: 'lentil', w: 'lentils', g: 198, fdc: 172421, buy: 'Lentils, canned or in a pouch', check: 'Buy plain ones. Many Indian-style pouches have cream or butter.', cold: 1 },
   edamame: {
     ...CUP, n: 'Edamame', s: 'edamame', k: 'protein', g: 155, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1,
     fdc: 168411, a: ['soy'], co2: { pulses: 0.6 }, m: 3, leg: 1, buy: 'Shelled edamame, frozen',
@@ -129,7 +130,7 @@ export const FOODS = {
   'white-rice': { ...CUP, n: 'White rice', s: 'rice', w: 'rice', k: 'base', g: 158, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, fdc: 168878, a: [], co2: { rice: 0.37 }, m: 18, buy: 'White rice, dry or a microwave pouch', dryCups: 1 / 3, how: 'Cook {d} dry rice, or heat a pouch. You want {a} cooked.' },
   'brown-rice': { ...CUP, n: 'Brown rice', s: 'brown rice', k: 'base', g: 202, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, fdc: 169704, a: [], co2: { rice: 0.4 }, m: 30, buy: 'Brown rice, dry or a microwave pouch', dryCups: 1 / 3, how: 'Cook {d} dry brown rice, or heat a pouch. You want {a} cooked.' },
   quinoa: { ...CUP, n: 'Quinoa', s: 'quinoa', k: 'base', g: 185, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, fdc: 168917, a: [], co2: { wheat: 0.4 }, m: 16, buy: 'Quinoa, dry or a microwave pouch', dryCups: 1 / 3, how: 'Cook {d} dry quinoa, or heat a pouch. You want {a} cooked.' },
-  couscous: { ...CUP, n: 'Couscous', s: 'couscous', k: 'base', g: 157, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, fdc: 169700, a: ['gluten'], co2: { wheat: 0.4 }, m: 6, buy: 'Couscous', dryCups: 0.4, how: 'Cover {d} dry couscous with boiling water, lid on, 5 minutes. You want {a} fluffed up.' },
+  couscous: { ...CUP, n: 'Couscous', s: 'couscous', k: 'base', g: 157, q: [0.5, 0.75, 1, 1.25, 1.5], t: 1, fdc: 169700, a: ['gluten'], co2: { wheat: 0.4 }, m: 6, buy: 'Couscous', check: 'Buy it plain. Some flavored boxes have cheese or chicken fat.', dryCups: 0.4, how: 'Cover {d} dry couscous with boiling water, lid on, 5 minutes. You want {a} fluffed up.' },
   'rice-noodles': { ...CUP, n: 'Rice noodles', s: 'rice noodles', k: 'base', g: 176, q: [0.75, 1, 1.25, 1.5], t: 1, fdc: 168914, a: [], co2: { rice: 0.4 }, m: 8, buy: 'Rice noodles', dryOz: 2, how: 'Soak or boil {d} dry rice noodles as the pack says.' },
   soba: { ...CUP, n: 'Soba noodles', s: 'soba noodles', k: 'base', g: 114, q: [1, 1.5, 2], t: 1.5, fdc: 168907, a: ['gluten'], co2: { wheat: 0.45 }, m: 8, buy: 'Soba noodles', dryOz: 1.5, how: 'Boil {d} dry soba noodles, 4 to 6 minutes, then rinse them.' },
   'ramen-noodles': { ...CUP, n: 'Ramen noodles', s: 'ramen noodles', k: 'base', g: 176, q: [0.75, 1, 1.25, 1.5], t: 1, fdc: 168909, a: ['gluten'], co2: { wheat: 0.4 }, m: 6, buy: 'Dried ramen or udon noodles', check: 'Dried is usually egg-free and fresh often isn’t. Skip the flavor packet: most have meat or milk in them.', dryOz: 2, how: 'Boil {d} dry ramen noodles as the pack says, then drain.' },
@@ -140,12 +141,12 @@ export const FOODS = {
   potato: { n: 'Potato', pl: 'Potatoes', s: 'potatoes', k: 'base', u: 'medium', g: 173, q: [0.5, 1, 1.5, 2], t: 1, fdc: 170093, a: [], co2: { potato: 1.1 }, m: 30, buy: 'Potatoes', how: 'Cube {x}, toss with the oil and salt, and roast at 425°F for 25 to 30 minutes.' },
   'sweet-potato': { n: 'Sweet potato', pl: 'Sweet potatoes', s: 'sweet potato', k: 'base', u: 'large', g: 180, q: [0.5, 1, 1.5], t: 1, fdc: 168483, a: [], co2: { root: 1.2 }, m: 30, buy: 'Sweet potatoes', how: 'Cube {x}, toss with the oil and salt, and roast at 425°F for 25 to 30 minutes.' },
   'hash-browns': { ...CUP, n: 'Hash browns', s: 'hash browns', k: 'base', g: 210, q: [0.5, 1, 1.5], t: 1, fdc: 170043, a: [], co2: { potato: 1.2 }, m: 12, buy: 'Frozen hash browns', how: 'Fry {x} from frozen until crisp, 10 to 12 minutes.' },
-  bread: { n: 'Whole-wheat bread', s: 'toast', w: 'toast', k: 'base', u: 'slice', g: 36, q: [1, 2, 3], t: 2, fdc: 2707709, a: ['gluten', 'soy'], co2: { wheat: 1 }, m: 3, buy: 'Whole-wheat bread', check: 'Most sliced bread is vegan, but some has milk, whey or honey.', how: 'Toast {x}.' },
-  bagel: { n: 'Bagel', pl: 'Bagels', s: 'bagel', k: 'base', u: '', g: 105, q: [0.5, 1], t: 1, fdc: 174899, a: ['gluten', 'soy'], co2: { wheat: 1 }, m: 3, buy: 'Plain bagels', check: 'Egg bagels aren’t vegan, and a few brands use honey.', how: 'Split and toast {x}.' },
+  bread: { n: 'Whole-wheat bread', s: 'toast', w: 'toast', k: 'base', u: 'slice', g: 36, q: [1, 2, 3], t: 2, fdc: 2707709, a: ['gluten', 'soy'], co2: { wheat: 1 }, m: 3, buy: 'Whole-wheat bread', check: 'About half have honey or milk. Pick one without.', how: 'Toast {x}.' },
+  bagel: { n: 'Bagel', pl: 'Bagels', s: 'bagel', k: 'base', u: '', g: 105, q: [0.5, 1], t: 1, fdc: 174899, a: ['gluten', 'soy'], co2: { wheat: 1 }, m: 3, buy: 'Plain bagels', check: 'Egg bagels aren’t vegan, and some others have honey or milk.', how: 'Split and toast {x}.' },
   'tortilla-corn': { n: 'Corn tortillas', s: 'corn tortillas', k: 'base', u: '', g: 24, q: [2, 3, 4], t: 3, fdc: 175036, a: [], co2: { maize: 0.7 }, m: 3, buy: 'Corn tortillas', how: 'Warm {x} in a dry pan, 30 seconds a side.' },
-  'tortilla-flour': { n: 'Large flour tortilla', pl: 'Large flour tortillas', s: 'wrap', k: 'base', u: '', g: 72, q: [1, 2], t: 1, fdc: 175037, a: ['gluten'], co2: { wheat: 1 }, m: 1, buy: 'Flour tortillas, 10 inch', check: 'Check the pack for lard.', how: 'Warm {x} until it bends easily.' },
+  'tortilla-flour': { n: 'Large flour tortilla', pl: 'Large flour tortillas', s: 'wrap', k: 'base', u: '', g: 72, q: [1, 2], t: 1, fdc: 175037, a: ['gluten'], co2: { wheat: 1 }, m: 1, buy: 'Flour tortillas, 10 inch', check: 'A few brands have lard or milk.', how: 'Warm {x} until it bends easily.' },
   pita: { n: 'Whole-wheat pita', pl: 'Whole-wheat pitas', s: 'pita', w: 'pita', k: 'base', u: '', g: 64, q: [0.5, 1, 1.5, 2], t: 1, fdc: 174916, a: ['gluten'], co2: { wheat: 1 }, m: 2, buy: 'Whole-wheat pita', how: 'Warm {x}.' },
-  bun: { n: 'Burger bun', pl: 'Burger buns', s: 'bun', k: 'base', u: '', g: 52, q: [1], t: 1, fdc: 2707657, a: ['gluten', 'soy', 'sesame'], co2: { wheat: 1 }, m: 2, buy: 'Burger buns', check: 'Brioche buns have egg and butter. Plain ones usually don’t.', how: 'Toast the bun, cut side down.' },
+  bun: { n: 'Burger bun', pl: 'Burger buns', s: 'bun', k: 'base', u: '', g: 52, q: [1], t: 1, fdc: 2707657, a: ['gluten', 'soy', 'sesame'], co2: { wheat: 1 }, m: 2, buy: 'Burger buns', check: 'Brioche has egg and butter. Some plain ones have egg, milk or honey.', how: 'Toast the bun, cut side down.' },
   roll: { n: 'Sub roll', pl: 'Sub rolls', s: 'roll', k: 'base', u: '', g: 73, q: [1], t: 1, fdc: 2707663, a: ['gluten', 'soy', 'sesame'], co2: { wheat: 1 }, m: 2, buy: 'Sub or hoagie rolls', check: 'Some have milk, honey or an egg wash.', how: 'Split and toast the roll.' },
   oats: { ...CUP, n: 'Rolled oats', s: 'oats', w: 'oats', k: 'base', g: 81, q: [0.5, 0.75, 1], t: 0.5, fdc: 173904, a: ['gluten'], alt: 'oats-gf', co2: { oats: 1 }, m: 4, buy: 'Rolled oats', how: 'Microwave {x} with the milk, 2 minutes. Stir and rest it a minute.' },
   'oats-gf': { ...CUP, n: 'Gluten-free oats', s: 'oats', w: 'oats', k: null, g: 81, q: [0.5, 0.75, 1], t: 0.5, fdc: 173904, a: [], co2: { oats: 1 }, m: 4, buy: 'Oats labelled gluten-free', check: 'Buy oats labelled gluten-free. Ordinary oats usually pick up wheat.', how: 'Microwave {x} with the milk, 2 minutes. Stir and rest it a minute.' },
@@ -157,7 +158,7 @@ export const FOODS = {
     n: 'Oat pancakes, pea milk', s: 'oat pancakes', w: 'small pancakes', pl: 'Oat pancakes, pea milk', k: null, u: '', per: 4, q: [4, 6, 8], t: 4, m: 14,
     parts: [['oats', 0.5], ['banana', 0.5], ['pea-milk', 0.5], ['baking-powder', 1]],
   },
-  granola: { ...CUP, n: 'Granola', s: 'granola', k: 'base', g: 122, q: [1 / 4, 1 / 3, 1 / 2], t: 1 / 3, fdc: 171646, a: ['gluten', 'treenut', 'peanut', 'soy', 'sesame'], co2: { oats: 1 }, m: 1, buy: 'Granola', check: 'Pick one sweetened without honey.', cold: 1 },
+  granola: { ...CUP, n: 'Granola', s: 'granola', k: 'base', g: 122, q: [1 / 4, 1 / 3, 1 / 2], t: 1 / 3, fdc: 171646, a: ['gluten', 'treenut', 'peanut', 'soy', 'sesame'], co2: { oats: 1 }, m: 1, buy: 'Granola', check: 'About half have honey or milk. Pick one without.', cold: 1 },
 
   /* ---------- veg ---------- */
   broccoli: { ...VEG, n: 'Broccoli', s: 'broccoli', g: 156, q: [0.5, 1, 1.5, 2], t: 1, fdc: 169967, co2: { brassica: 1 }, m: 4, buy: 'Broccoli, fresh or frozen', how: 'Microwave {x} with a splash of water, 3 minutes.' },
@@ -199,7 +200,7 @@ export const FOODS = {
   hemp: { n: 'Hemp hearts', s: 'hemp hearts', k: 'staple', u: 'tbsp', g: 10, q: [1, 2, 3], t: 2, fdc: 170148, a: [], co2: { nuts: 1 }, m: 1, buy: 'Hemp hearts', cold: 1 },
   'pumpkin-seeds': { n: 'Pumpkin seeds', s: 'pumpkin seeds', k: 'staple', u: 'tbsp', g: 8, q: [1, 2, 3], t: 2, fdc: 170556, a: [], co2: { nuts: 1 }, m: 1, buy: 'Pumpkin seeds (pepitas)', cold: 1 },
   walnuts: { n: 'Walnuts', s: 'walnuts', k: 'staple', u: 'tbsp', g: 7.3, q: [1, 2, 3], t: 2, fdc: 170187, a: ['treenut'], co2: { nuts: 1 }, m: 1, buy: 'Walnuts', cold: 1, cut: 'chopped' },
-  peanuts: { n: 'Peanuts', s: 'peanuts', k: 'staple', u: 'tbsp', g: 9, q: [1, 2, 3], t: 2, fdc: 173806, a: ['peanut'], co2: { nuts: 1 }, m: 1, leg: 1, buy: 'Roasted peanuts', cold: 1, cut: 'chopped' },
+  peanuts: { n: 'Peanuts', s: 'peanuts', k: 'staple', u: 'tbsp', g: 9, q: [1, 2, 3], t: 2, fdc: 173806, a: ['peanut'], co2: { nuts: 1 }, m: 1, leg: 1, buy: 'Roasted peanuts', check: 'Some dry-roasted brands have gelatin.', cold: 1, cut: 'chopped' },
   chia: { n: 'Chia seeds', s: 'chia', k: 'staple', u: 'tbsp', g: 12, q: [1, 2], t: 1, fdc: 170554, a: [], co2: { nuts: 1 }, m: 1, buy: 'Chia seeds', cold: 1 },
   flax: { n: 'Ground flax', s: 'flax', k: 'staple', u: 'tbsp', g: 7, q: [1, 2], t: 1, fdc: 169414, a: [], co2: { nuts: 1 }, m: 1, buy: 'Ground flaxseed', cold: 1 },
   nooch: { n: 'Nutritional yeast', s: 'nutritional yeast', k: 'staple', u: 'tbsp', g: 5, q: [1, 2, 3], t: 2, fdc: 2486564, a: [], co2: { oats: 1 }, m: 1, buy: 'Fortified nutritional yeast', cold: 1 },
