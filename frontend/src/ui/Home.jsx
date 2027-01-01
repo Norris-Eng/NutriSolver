@@ -62,6 +62,7 @@ function Notice({ session, act, remembers }) {
       `Set up by ${state.coach.name}.`, state.coach.protein && `Aiming for ${state.coach.protein} g of protein a plate.`,
       state.coach.avoid.length > 0 && `Leaving out ${list(ALLERGENS.filter(([id]) => state.coach.avoid.includes(id)).map(([, text]) => text.toLowerCase()))}.`,
     ].filter(Boolean).join(' '),
+    moved: `NutriSolver is now ${NAME}. Anything you saved came along.`,
     broken: 'That link was cut short or changed, so it couldn’t be read. Ask for it again, or carry on from here.',
     shared: 'Someone sent you this plate. Swap anything you like.',
     blocked: 'The plate you were sent has something you leave out, so here’s one without it.',

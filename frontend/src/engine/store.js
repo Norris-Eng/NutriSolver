@@ -14,6 +14,8 @@ const KEY = 'nutrisolver.1'; // the app's first name. Changing it would lose wha
 export const SIZES = ['match', 'light', 'regular', 'big'];
 /** How much of the arithmetic to show: none of it, protein and calories, or everything. */
 export const NUMBERS = ['none', 'main', 'all'];
+/** The places what's saved can be brought over from, once each (move.js). */
+const PLACES = ['m', 'i', 'k'];
 const allergens = ALLERGENS.map(([id]) => id);
 
 const whole = (n, lo, hi, otherwise) => (Number.isInteger(n) && n >= lo && n <= hi ? n : otherwise);
@@ -63,6 +65,7 @@ export function clean(raw) {
     made: whole(raw?.made, 0, 99999, 0),
     weeks: whole(raw?.weeks, 0, 9999, 0),
     asked: raw?.asked === true,
+    brought: listOf(raw?.brought, (x) => PLACES.includes(x)),
     swapped: tally(raw?.swapped, 0, 9999),
   };
 }
@@ -75,13 +78,6 @@ export function load(storage) {
   }
 }
 
-/** For when what's saved is the problem. Other sites at the same address keep theirs. */
-export function erase(storage) {
-  try {
-    storage.removeItem(KEY);
-  } catch { /* then there was nothing saved */ }
-}
-
 /** Returns false when the browser refuses, so the app can say that nothing will be remembered. */
 export function save(storage, state) {
   try {
@@ -91,6 +87,18 @@ export function save(storage, state) {
     return false;
   }
 }
+
+/** Reading window.localStorage can itself throw where storage is blocked. */
+export function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Nothing saved, and nothing brought back either: a Home Screen icon can still have the old things in its address. */
+export const startOver = () => clean({ brought: PLACES });
 
 export const isSaved = (state, plate) => state.saved.some((x) => samePlate(x, plate));
 

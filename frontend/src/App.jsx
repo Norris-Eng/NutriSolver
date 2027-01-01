@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { coachHash } from './engine/link.js';
+import { bringOver, pack } from './engine/move.js';
 import { begin, follow, setUp, stopTrying } from './engine/session.js';
-import { clean, load, save } from './engine/store.js';
+import { browserStorage, load, save, startOver } from './engine/store.js';
 import About from './ui/About.jsx';
 import Coach from './ui/Coach.jsx';
 import Home from './ui/Home.jsx';
@@ -17,37 +18,36 @@ const VIEWS = { home: Home, make: Make, week: Week, kitchen: Kitchen, plates: Sa
 /** A link that carries a week opens on it. Any other link opens on the first page. */
 const viewOf = ({ name }, { notice }) => (Object.hasOwn(VIEWS, name) ? name : /^(w|c-[a-z2-7]+)-/.test(name) && notice !== 'broken' ? 'week' : 'home');
 
-/** Reading window.localStorage can itself throw where storage is blocked. */
-function browserStorage() {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * On the first page, and on a week that came in a link, the address carries that link or the coach's
  * setup, and nothing else. That way it all comes along when someone adds the app to a Home Screen,
  * where it starts with empty storage. A shared plate is taken out, or it would come back on every reload.
  * Saved does the same on an iPhone, because it explains how, and an icon opens where it was added.
+ * While those steps are open, everything saved goes in front (move.js), and it's gone again after.
  *
  * Two pages can then have the same address, so the history entry says which one it is.
  */
-function tidyAddress(view, { coach, week }) {
-  const want = week?.link ? `#${week.link}` : coach ? `#${coachHash(coach)}` : '';
+function tidyAddress(view, { coach, week }, packed = '') {
+  const link = packed + (week?.link || (coach ? coachHash(coach) : ''));
+  const want = link && `#${link}`;
   if (window.location.hash === want && window.history.state?.view === view) return;
   try {
     window.history.replaceState({ view }, '', window.location.pathname + window.location.search + want);
   } catch { /* some embedded pages forbid it, and nothing depends on it there */ }
 }
 
+/** People who come from the app's old address are told once that this is still the same app. */
+const welcome = (session, moved) => (moved && !session.notice ? { ...session, notice: 'moved' } : session);
+
 const placeAt = (hash) => ({ name: globalThis.history?.state?.view ?? hash.slice(1) });
 
-export default function App({ storage = browserStorage(), hash = window.location.hash }) {
-  const [session, setSession] = useState(() => begin(load(storage), hash));
+/** "came" is what arrived with the address, if anything did (move.js). */
+export default function App({ storage = browserStorage(), hash = window.location.hash, came = {} }) {
+  const [session, setSession] = useState(() => welcome(begin(load(storage), hash), came.moved));
   const [place, setPlace] = useState(() => placeAt(hash));
   const [remembers] = useState(() => save(storage, load(storage)));
+  const [carrying, carry] = useState(false);
+  const [carried, setCarried] = useState(came.carried);
   const arrived = useRef(false);
   const { state, mine } = session;
   const view = viewOf(place, session);
@@ -76,8 +76,15 @@ export default function App({ storage = browserStorage(), hash = window.location
   }, [place]);
 
   useEffect(() => {
-    if (!mine && (view === 'home' || (view === 'week' && state.week?.link) || (view === 'plates' && wayToAdd() === 'steps'))) tidyAddress(view, state);
-  }, [view, state, mine]);
+    if (mine || !(view === 'home' || (view === 'week' && state.week?.link) || (view === 'plates' && wayToAdd() === 'steps'))) return undefined;
+    if (!carrying) {
+      tidyAddress(view, state);
+      return undefined;
+    }
+    let current = true;
+    pack(state).then((packed) => current && tidyAddress(view, state, packed));
+    return () => { current = false; };
+  }, [view, state, mine, carrying]);
 
   // The browser's own bar takes the color of whatever is at the top of the page.
   useEffect(() => {
@@ -91,15 +98,28 @@ export default function App({ storage = browserStorage(), hash = window.location
     go: (fn, ...args) => setSession((s) => fn(s, ...args, Date.now())),
     /** Changes what is remembered, and re-measures the plate to match. */
     set: (change) => setSession((s) => setUp(s, change, Date.now())),
-    reset: () => setSession(begin(clean(null))),
+    reset: () => setSession(begin(startOver())),
+    /** For as long as it's true, the address carries everything saved. */
+    carry,
   };
   const back = () => {
     act.go(stopTrying);
     window.location.assign('#coach');
   };
+  const settle = (theirs) => {
+    if (theirs) setSession((s) => begin(bringOver(s.state, carried, 'k'), window.location.hash));
+    setCarried(null);
+  };
   return (
     <>
       {mine && <aside className="trying" aria-label="Preview">This is what your client sees. <button type="button" onClick={back}>Back to yours</button></aside>}
+      {carried && (
+        <aside className="trying" aria-label="Saved plates">
+          This link came with saved plates and settings. Are they yours?{' '}
+          <button type="button" onClick={() => settle(true)}>Yes, use them</button>
+          <button type="button" onClick={() => settle(false)}>No</button>
+        </aside>
+      )}
       <View session={session} act={act} remembers={remembers} />
     </>
   );
