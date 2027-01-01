@@ -307,7 +307,7 @@ dialog::backdrop { background: rgba(20, 16, 10, .5); }
 .their-week > p { margin: 8px 0 14px; max-width: 60ch; }
 .their-week > .actions { margin-top: 24px; }
 .trying { position: sticky; top: 0; z-index: 5; padding: calc(8px + env(safe-area-inset-top)) 20px 8px; background: var(--ink); color: var(--paper); font-size: 16px; text-align: center; }
-.trying button { min-height: 44px; padding: 0 10px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.trying button { min-width: 44px; min-height: 44px; padding: 0 10px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 
 .form { margin-top: 8px; }
 .form > label { display: grid; justify-items: start; gap: 8px; margin-top: 28px; font-weight: 750; font-size: 19px; }
@@ -362,6 +362,7 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 }
 
 @media (max-width: 374px) {
+  .mark { font-size: 17px; }
   .top nav a { padding-inline: 6px; font-size: 15px; }
   .bar .first, .bar .second { font-size: 17px; }
   .line-item { grid-template-columns: 74px 1fr auto; gap: 10px; font-size: 17px; }

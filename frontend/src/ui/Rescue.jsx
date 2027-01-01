@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import { erase } from '../engine/store.js';
+import { save, startOver } from '../engine/store.js';
 import { Write } from './bits.jsx';
 
 /** If a page ever crashes, says so and offers a way out. What's saved could crash it again on every visit. */
@@ -10,9 +10,9 @@ export default class Rescue extends Component {
     return { broken: String(error?.message ?? error) || 'No reason given' };
   }
 
-  leave = (startOver) => {
+  leave = (erase) => {
     try {
-      if (startOver) erase(window.localStorage);
+      if (erase) save(window.localStorage, startOver());
       window.history.replaceState(null, '', window.location.pathname);
     } catch { /* storage or history is blocked, so there is nothing to clear */ }
     window.location.reload();

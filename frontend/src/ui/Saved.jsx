@@ -38,7 +38,7 @@ export default function Saved({ session, act }) {
           );
         })}
       </ul>
-      <AddPanel />
+      <AddPanel act={act} />
       {state.days.length > 0 && (
         <section className="panel">
           <h2>Want to help make this better?</h2>

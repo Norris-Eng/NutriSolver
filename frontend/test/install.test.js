@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
+import { NAME } from '../src/config.js';
 import { add, watch, wayToAdd } from '../src/ui/install.js';
 import config from '../vite.config.js';
 
@@ -51,6 +52,16 @@ test('a computer, an unknown phone and the installed app are left alone', () => 
   assert.equal(wayToAdd(), null);
 });
 
+test('the page and its icon carry the name the app uses', () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const page = read('index.html');
+  assert.match(page, new RegExp(`<title>${NAME}</title>`));
+  assert.match(page, new RegExp(`og:site_name" content="${NAME}"`));
+  const icon = JSON.parse(read('public/manifest.webmanifest'));
+  assert.equal(icon.name, NAME);
+  assert.ok(NAME.endsWith(icon.short_name) && icon.short_name.length <= 12, 'phones cut off a longer name under the icon');
+});
+
 test('the build writes both manifests, and lists each file for offline use once', () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const plugin = config.plugins.flat().find((p) => p.name === 'offline');
@@ -65,4 +76,5 @@ test('the build writes both manifests, and lists each file for offline use once'
   const files = JSON.parse(bundle['sw.js'].source.match(/FILES = (\[[^\]]*\])/)[1]);
   assert.deepEqual(files.toSorted(), [...new Set(files)].toSorted(), 'a browser refuses the whole list over one repeat');
   for (const name of ['./', 'assets/index-1.js', 'manifest.webmanifest', 'installable.webmanifest']) assert.ok(files.includes(name), name);
+  assert.ok(!files.includes('_headers'), 'the host keeps that one to itself, and one missing file spoils the list');
 });

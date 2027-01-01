@@ -1,4 +1,4 @@
-# NutriSolver
+# Your New Usual
 
 **Your usual, matched.** Tap the meal you'd normally eat and get a plant-based plate with about the same protein, measured in cups, spoons and blocks. Swap any part in one tap and the rest re-measures itself. Or plan a week of plates that share ingredients, with one shopping list for all of them.
 
@@ -16,11 +16,11 @@ npm run dev
 
 ## Put it online
 
-**GitHub Pages:** set **Settings → Pages → Source** to **GitHub Actions**, then run the **Publish to GitHub Pages** workflow from the **Actions** tab. Nothing is published until someone runs it.
+The app's home is [yournewusual.com](https://yournewusual.com/), on Cloudflare. `frontend/wrangler.jsonc` is all it needs there. Connect the repository under **Workers & Pages** with `frontend` as the root directory and `npm run build` as the build command, attach the address under **Settings → Domains & Routes**, and every merge to `main` goes live. `npx wrangler deploy --dry-run` in `frontend` rehearses it without sending anything.
 
-**Cloudflare:** `frontend/wrangler.jsonc` is all it needs. Connect the repository under **Workers & Pages** with `frontend` as the root directory and `npm run build` as the build command, and every merge to `main` goes live. `npx wrangler deploy --dry-run` in `frontend` rehearses it without sending anything.
+It started out on GitHub Pages, and links and Home Screen icons from that time still open there. Once the new address works, run the **Forward the old address** workflow from the **Actions** tab, which refuses to run before that. From then on the old address serves the page in `frontend/moved`. Browsers keep what people save per address, so that page sends it along, with the link they came for.
 
-If the site moves, two things name its home: the picture's address in `frontend/index.html` and the sentence about GitHub on the About page. What people saved stays behind at the old address, because browsers keep it per site.
+If the app moves again, its address is in `frontend/src/config.js`, `frontend/index.html`, `frontend/moved/index.html` and that workflow, and the tests say so if they disagree. The About page names the host.
 
 ## Why it works this way
 
@@ -41,6 +41,7 @@ frontend/src/data      foods, pack sizes, dishes, usual meals, emissions, and th
 frontend/src/engine    solver, suggestions and swaps, weeks, wording, recipes, storage, links
 frontend/src/art       code that draws each plate (there are no image files)
 frontend/src/ui        the pages
+frontend/moved         what the app's first address serves: a page that sends people to the new one
 frontend/test          checks for all of the above
 legacy/azure           the original Azure version, kept for reference
 ```
@@ -49,7 +50,7 @@ legacy/azure           the original Azure version, kept for reference
 
 **To change the address people write to**, change `CONTACT` in `frontend/src/config.js`.
 
-**To rename the app**, change `frontend/src/config.js`, `frontend/index.html` and `frontend/public/manifest.webmanifest`.
+**To rename the app**, change `frontend/src/config.js`, `frontend/index.html`, `frontend/moved/index.html` and `frontend/public/manifest.webmanifest`. It started out as NutriSolver, and three things nobody sees still say so, because something depends on each: this repository (its GitHub Pages address, and every link sent from there), the project name in `frontend/wrangler.jsonc` (it has to match Cloudflare's) and the key that saved plates are stored under.
 
 ## Links for coaches
 

@@ -22,7 +22,7 @@ function offline() {
     generateBundle(_, bundle) {
       const manifest = JSON.parse(readFileSync(join(config.publicDir, 'manifest.webmanifest'), 'utf8'));
       this.emitFile({ type: 'asset', fileName: 'installable.webmanifest', source: JSON.stringify({ ...manifest, start_url: './' }) });
-      const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...readdirSync(config.publicDir).filter((f) => !f.endsWith('.png'))]; // phones and other apps fetch those pictures themselves
+      const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...readdirSync(config.publicDir).filter((f) => !f.endsWith('.png') && !f.startsWith('_'))]; // phones and other apps fetch those pictures themselves, and _headers is for the host
       const hash = createHash('sha256').update(Object.keys(bundle).sort().join()).update(String(bundle['index.html']?.source ?? '')).digest('hex').slice(0, 10);
       const source = readFileSync(join(config.root, 'src/sw.js'), 'utf8').replace("'__VERSION__'", JSON.stringify(hash)).replace('[/* FILES */]', JSON.stringify(files));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });

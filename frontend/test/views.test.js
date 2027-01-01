@@ -3,9 +3,9 @@ import { after, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { createServer } from 'vite';
-import { CONTACT } from '../src/config.js';
+import { CONTACT, NAME } from '../src/config.js';
 import { FOODS } from '../src/data/foods.js';
-import { coachHash } from '../src/engine/link.js';
+import { coachHash, plateHash } from '../src/engine/link.js';
 import { kindOf } from '../src/engine/nutrition.js';
 import { plan } from '../src/engine/week.js';
 
@@ -15,7 +15,7 @@ after(() => server.close());
 const { default: App } = await server.ssrLoadModule('/src/App.jsx');
 
 const storage = (state) => ({ getItem: () => (state ? JSON.stringify(state) : null), setItem() {} });
-const show = (hash, state) => renderToString(createElement(App, { hash, storage: storage(state) }));
+const show = (hash, state, came) => renderToString(createElement(App, { hash, came, storage: storage(state) }));
 /** The words on the page: no tags, no drawings, entities read back. */
 const words = (html) => html.replace(/<svg[\s\S]*?<\/svg>|<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
@@ -64,15 +64,15 @@ function onIPhone(fromHomeScreen, draw) {
   }
 }
 
-test('an iPhone is told once how to add this to the Home Screen, and Saved keeps the steps', () => {
+test('an iPhone is told once how to add this to the Home Screen, and Saved keeps the offer', () => {
   const back = { days: ['2026-12-30'] };
   const card = /Add this to your Home Screen It opens like an app, even offline\. Show me how/;
-  const steps = /Tap Share .* Add to Home Screen .* Open as Web App/;
+  const offer = /Add this to your Home Screen Safari clears a site’s data after 7 days without a visit\. .* Show me how/;
   assert.match(onIPhone(false, () => show('', back)), card);
-  assert.match(onIPhone(false, () => show('#plates', back)), steps);
+  assert.match(onIPhone(false, () => show('#plates', back)), offer);
   assert.doesNotMatch(onIPhone(false, () => show('', null)), /Home Screen/, 'not before someone has looked around');
   assert.doesNotMatch(onIPhone(false, () => show('', { ...back, asked: true })), /Home Screen/, 'not twice');
-  assert.match(onIPhone(false, () => show('#plates', { asked: true })), steps);
+  assert.match(onIPhone(false, () => show('#plates', { asked: true })), offer);
   // A week that came in a link goes with the icon. One planned here wouldn't, so there the page stays quiet.
   const link = `#${coachHash(dana, plates)}`;
   assert.match(onIPhone(false, () => show(link, null)), card);
@@ -81,6 +81,23 @@ test('an iPhone is told once how to add this to the Home Screen, and Saved keeps
   for (const hash of ['', '#plates', link]) {
     assert.doesNotMatch(onIPhone(true, () => show(hash, back)), /Home Screen/, hash);
     assert.doesNotMatch(words(show(hash, back)), /Home Screen/, hash);
+  }
+});
+
+test('people who come from the old address are told it is the same app, and a link they came for goes first', () => {
+  const told = /NutriSolver is now Your New Usual\. Anything you saved came along\./;
+  assert.match(words(show('', { saved }, { moved: true })), told);
+  assert.doesNotMatch(words(show('', { saved })), told);
+  const link = words(show(`#${plateHash('pizza', saved[1])}`, { saved }, { moved: true }));
+  assert.match(link, /Someone sent you this plate/);
+  assert.doesNotMatch(link, told);
+});
+
+test('saved plates that came with a link are asked about on any page', () => {
+  const ask = /This link came with saved plates and settings\. Are they yours\? Yes, use them No/;
+  for (const hash of ['', `#${coachHash(dana, plates)}`]) {
+    assert.match(words(show(hash, null, { carried: { saved } })), ask);
+    assert.doesNotMatch(words(show(hash, null)), ask);
   }
 });
 
@@ -118,7 +135,7 @@ test('there is a way to write to someone, with a note started and nothing person
   assert.equal(about.pathname, CONTACT);
   assert.ok(words(show('#about', null)).includes(CONTACT), 'and it can be read and copied, for anyone without an email app');
   const [meal] = links('', null);
-  assert.deepEqual([meal.pathname, meal.searchParams.get('subject'), meal.searchParams.get('body')], [CONTACT, 'NutriSolver: a meal to add', 'I’d normally eat: ']);
+  assert.deepEqual([meal.pathname, meal.searchParams.get('subject'), meal.searchParams.get('body')], [CONTACT, `${NAME}: a meal to add`, 'I’d normally eat: ']);
   const [numbers] = links('#plates', { days: ['2027-01-04'], made: 2, coach: dana });
   assert.match(numbers.searchParams.get('body'), /^Days opened: \d+\r\nPlates made: 2\r\n[\s\S]*What I’d change: $/);
   assert.doesNotMatch(numbers.href, /Dana/);

@@ -1,0 +1,3 @@
+# Cloudflare reads this. "no-transform" keeps it from adding its visitor-measuring script to the page, which free sites otherwise get.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

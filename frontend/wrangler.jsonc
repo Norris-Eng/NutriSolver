@@ -1,5 +1,6 @@
 {
   // For hosting the built site on Cloudflare. It only serves files: nothing runs there.
+  // The name has to match the project's name there, which starts out as the repository's.
   "name": "nutrisolver",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist" }

@@ -36,8 +36,8 @@ export default function About() {
 
       <h2>What it knows about you</h2>
       <p>What you pick, save and set up stays on this device. There are no accounts, ads or trackers. If someone sends you a plate or a week, it travels inside the link, and they can’t see what you do with it.</p>
-      {!PREVIEW && <p>GitHub hosts this page and <Out to="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs visitors’ IP addresses</Out> for security.</p>}
-      <p>On an iPhone, Safari clears a site’s data after 7 days without a visit. A copy on your Home Screen isn’t affected, and the <a href="#plates">Saved</a> page there shows how to add one.</p>
+      {!PREVIEW && <p>Cloudflare hosts this page and, like any host, <Out to="https://www.cloudflare.com/privacypolicy/">sees visitors’ IP addresses</Out>.</p>}
+      <p>On an iPhone, Safari clears a site’s data after 7 days without a visit. A copy on your Home Screen isn’t affected, and the <a href="#plates">Saved</a> page there shows how to add one. While those steps are open, the page’s address holds what you’ve saved, so the new icon can have it too. Close them before you share the page.</p>
       <h2>Questions, mistakes and ideas</h2>
       <p>Write to <Write about="a question or idea">{CONTACT}</Write>. If a number looks wrong, say which plate it was on.</p>
       {!PREVIEW && <p className="small">Built with open-source software and the Gabarito typeface. <a href="./licenses.txt">Their licenses</a></p>}

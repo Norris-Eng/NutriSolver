@@ -18,11 +18,14 @@ export function watch(target) {
 
 const matches = (query) => typeof matchMedia === 'function' && matchMedia(query).matches;
 
+/** Opened from an icon, as an app of its own. */
+export const isInstalled = () => globalThis.navigator?.standalone === true || matches('(display-mode: standalone)');
+
 /** What adding it takes here: 'steps', 'button' or 'menu'. Null on a computer, and once it has been added. */
 export function wayToAdd() {
   if (PREVIEW || typeof navigator === 'undefined') return null;
   if (navigator.standalone === false) return 'steps'; // only iPhones and iPads have this
-  if (!matches('(pointer: coarse)') || matches('(display-mode: standalone)')) return null;
+  if (!matches('(pointer: coarse)') || isInstalled()) return null;
   if (offer) return 'button';
   return /Android/.test(navigator.userAgent) ? 'menu' : null;
 }
