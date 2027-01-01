@@ -76,4 +76,5 @@ test('the build writes both manifests, and lists each file for offline use once'
   const files = JSON.parse(bundle['sw.js'].source.match(/FILES = (\[[^\]]*\])/)[1]);
   assert.deepEqual(files.toSorted(), [...new Set(files)].toSorted(), 'a browser refuses the whole list over one repeat');
   for (const name of ['./', 'assets/index-1.js', 'manifest.webmanifest', 'installable.webmanifest']) assert.ok(files.includes(name), name);
+  assert.ok(!files.includes('_headers'), 'the host keeps that one to itself, and one missing file spoils the list');
 });
